@@ -519,16 +519,16 @@ if(d<fear){dir=away;speed=3.4;q.rest=3}else if(dir.length()<.8){speed=0;if(q.res
 if(fx>0&&kind===2)speed*=.5;q.ice-=dt;if(q.ice>0)speed=0;dir.normalize().multiplyScalar(speed);dir.y=-4;const before=q.p.clone(),m=move(q.p,dir,dt,new V());
 if(m.w){q.to.copy(spot());const side=new V(-dir.z,-4,dir.x);move(q.p,side,dt,new V())}
 q.g.position.copy(q.p);if(speed){q.g.rotation.y=Math.atan2(q.p.x-before.x,q.p.z-before.z);q.g.position.y+=Math.abs(Math.sin(left*9))*.15}
-if(d<1.3&&Math.abs(q.p.y-P.y)<2.5){q.caught=true;q.g.visible=false;const n=prey.filter(k=>k.caught).length;say('Caught '+n+' of 3',2);if(n===3){over=5;say('You caught them all! New round soon.',5)}}}
+if(d<1.3&&Math.abs(q.p.y-P.y)<2.5){q.caught=true;q.g.visible=false;const n=prey.filter(k=>k.caught).length;say('Popped '+n+' of 3!',2);if(n===3){over=5;say('You popped them all! New round soon.',5)}}}
 if(left<=0&&!over){over=5;say('Time is up. The golems escaped.',5)}}
 prey.forEach(q=>q.mark.visible=echoShow>0);
 if(vr)rig.position.set(P.x,P.y+1.4,P.z);else rig.position.set(P.x,P.y+3,P.z);
 if(MAPS[curMap]&&MAPS[curMap].roof)rig.position.y=Math.min(rig.position.y,vr?3.2:4.8);
 lamp.position.set(x,P.y+3,z);
-$('stats').innerHTML=`<b>${KINDS[kind].name}</b><br>Caught: <b>${prey.filter(q=>q.caught).length}/3</b><br>Time: ${Math.max(0,Math.ceil(left))} s<br>${KINDS[kind].power}: ${echoCool>0?Math.ceil(echoCool)+' s':'ready'}`;
+$('stats').innerHTML=`<b>${KINDS[kind].name}</b><br>Popped: <b>${prey.filter(q=>q.caught).length}/3</b><br>Time: ${Math.max(0,Math.ceil(left))} s<br>${KINDS[kind].power}: ${echoCool>0?Math.ceil(echoCool)+' s':'ready'}`;
 $('fill').style.width=Math.max(0,100-Math.max(0,echoCool)/KINDS[kind].cool*100)+'%';
 if(vr){pg.fillStyle='#10162a';pg.fillRect(0,0,512,320);pg.fillStyle='#eef';pg.font='34px sans-serif';
-[`Caught ${prey.filter(q=>q.caught).length}/3`,`Time ${Math.max(0,Math.ceil(left))} s`,`${KINDS[kind].power} ${echoCool>0?Math.ceil(echoCool)+' s':'ready'}`,$('msg').textContent||''].forEach((t,i)=>pg.fillText(t,20,56+i*60,480));ptex.needsUpdate=true;
+[`Popped ${prey.filter(q=>q.caught).length}/3`,`Time ${Math.max(0,Math.ceil(left))} s`,`${KINDS[kind].power} ${echoCool>0?Math.ceil(echoCool)+' s':'ready'}`,$('msg').textContent||''].forEach((t,i)=>pg.fillText(t,20,56+i*60,480));ptex.needsUpdate=true;
 const l=hands.find(h=>h.side==='left'&&h.c.visible);if(l){panel.position.copy(l.c.position);panel.position.y+=.18}else panel.position.copy(new V(0,-.3,-.7).applyQuaternion(cam.quaternion).add(cam.position));panel.lookAt(rig.localToWorld(cam.position.clone()))}
 if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}}
 
@@ -657,7 +657,7 @@ if(dist<1&&!best)npcTarget.copy(spot());
 let pace=best?3.7:2.4;if(npcFx>0&&hunter===1&&bd>3)pace=0;if(npcFx>0&&hunter===3)pace=7.5;
 to.normalize().multiplyScalar(pace);to.y=-4;const m=move(mpos,to,dt,new V());
 if(m.w&&pace){mpos.y=Math.min(mpos.y+8*dt,3);npcStuck+=dt;if(npcStuck>.8){npcTarget.set(mpos.x+(Math.random()-.5)*16,0,mpos.z+(Math.random()-.5)*16);npcStuck=0}}else npcStuck=0;
-for(const q of prey)if(!q.caught&&Math.hypot(q.p.x-mpos.x,q.p.z-mpos.z)<1.2&&Math.abs(q.p.y-mpos.y)<2){q.caught=true;q.g.visible=false;say(WHO[prey.indexOf(q)+1]+' golem was caught.',2)}
+for(const q of prey)if(!q.caught&&Math.hypot(q.p.x-mpos.x,q.p.z-mpos.z)<1.2&&Math.abs(q.p.y-mpos.y)<2){q.caught=true;q.g.visible=false;say(WHO[prey.indexOf(q)+1]+' golem got popped!',2)}
 if(!hidden&&Math.hypot(mpos.x-me2.x,mpos.z-me2.z)<1.2&&Math.abs(mpos.y-P.y)<1.6){npcOver=5;say('You were caught! Next turn soon.',5)}}
 if(npcLeft<=0&&!npcOver){npcOver=5;say('You survived! Next turn soon.',5)}}
 const body=hunter?npcModels[hunter]:mon;body.rotation.y=Math.atan2(npcTarget.x-mpos.x,npcTarget.z-mpos.z);body.position.copy(mpos);
@@ -780,17 +780,17 @@ if(key!==round){round=key;clearHelpers();if(chosen!==null){kind=chosen;chosen=nu
  if(live&&gmode===1){const at=beast?far():new V(18,0,-18);addHelper(at,0xff5050)}
  if(live)say(MODES[gmode]+(beast?': catch all three golems.':': '+WHO[turn]+' golem is the monster. Hide!'),3)}
 if(!live||!playing)return;
+prey.forEach((q,i)=>{if(!q.caught)wasCaught[i]=false;else if(!wasCaught[i]){wasCaught[i]=true;if(beast){save.rec.caught++;persist()}if(gmode===3)addHelper(q.p,0x7dff50)}});
 if((beast&&over>0)||(npc&&npcOver>0)){if(npc&&!survivedDone){survivedDone=true;if(npcLeft<=0){save.rec.survived++;persist()}}return}
 if(gmode===2){shiftClock-=dt;if(shiftClock<=0){shiftClock=20;if(beast){kind=(kind+1)%5;echoCool=0;fx=0;dim(1);dressClaws();say('You shift into '+KINDS[kind].name,2)}
  else{hunter=(hunter+1)%5;dim(1);mon.visible=hunter===0;npcModels.forEach((g,i)=>g&&(g.visible=i===hunter));say('The monster shifts into '+KINDS[hunter].name,2)}}}
-prey.forEach((q,i)=>{if(q.caught&&!wasCaught[i]){wasCaught[i]=true;if(beast){save.rec.caught++;persist()}if(gmode===3)addHelper(q.p,0x7dff50)}});
 const off=headOff(),me2=new V(P.x+off.x,P.y,P.z+off.z),hidden=inCover(me2.x,me2.z)&&Math.hypot(vel.x,vel.z)<.6&&talk<=0;
 for(const h of helpers){let best=null,bd=beast?30:12;for(const q of prey){if(q.caught)continue;const d=h.p.distanceTo(q.p);if(d<bd&&!inCover(q.p.x,q.p.z)){bd=d;best=q.p}}
  if(npc&&!hidden&&h.p.distanceTo(me2)<bd)best=me2;
  if(!moveHelper(h,best,best?2.8:2,dt))continue;
- for(const q of prey)if(!q.caught&&Math.hypot(q.p.x-h.p.x,q.p.z-h.p.z)<1.1&&Math.abs(q.p.y-h.p.y)<2){q.caught=true;q.g.visible=false;say('A golem was caught by another monster.',2);break}
+ for(const q of prey)if(!q.caught&&Math.hypot(q.p.x-h.p.x,q.p.z-h.p.z)<1.1&&Math.abs(q.p.y-h.p.y)<2){q.caught=true;q.g.visible=false;say('Another monster popped a golem!',2);break}
  if(npc&&!hidden&&Math.hypot(h.p.x-me2.x,h.p.z-me2.z)<1.1&&Math.abs(h.p.y-P.y)<1.6){npcOver=5;say('You were caught! Next turn soon.',5)}}
-if(beast&&!over&&prey.every(q=>q.caught)){over=5;say('All golems caught! New round soon.',5)}}
+if(beast&&!over&&prey.every(q=>q.caught)){over=5;say('All golems popped! New round soon.',5)}}
 // ---- the yard: monster row, wardrobe, shop, table, records, windows, Sandbox
 const HATS=[['None',0],['Santa hat',30],['Top hat',60],['Antlers',100]];
 const lm=c=>new THREE.MeshLambertMaterial({color:c}),bm2=c=>new THREE.MeshBasicMaterial({color:c,fog:false});
@@ -875,7 +875,43 @@ if(sandbox){grace=10;mon.visible=false;if(!ground)vel.y+=6*dt}else mon.visible=t
 thingStep(dt);
 if(banked>lastBank){save.rec.melted+=banked-lastBank;persist()}lastBank=banked}
 let lastBank=0,paintT=0;
-function partyStep(dt){modeStep(dt);yardStep(dt);paintT-=dt;if(paintT<=0&&winterOn){paintT=.5;paintShop();paintRecords();paintRow()}}
+// takedowns: a caught golem pops apart into snowy clay chunks (cartoon, no gore) and a little ghost floats off
+const bits=[],puffs=[],ghosts=[],shown=[];let lunge=0;
+const flakeGeo=new THREE.SphereGeometry(.05,6,5),flakeMats=[0xffffff,0xdff4ff,0xffe9a8].map(c=>new THREE.MeshBasicMaterial({color:c}));
+function popSound(){if(!sfx)return;try{const t=sfx.currentTime;for(const [f,to,at,len,type] of [[520,90,0,.18,'square'],[660,660,.1,.14,'triangle'],[880,880,.2,.14,'triangle'],[1175,1175,.3,.3,'triangle']]){const o=sfx.createOscillator(),g=sfx.createGain();o.type=type;o.frequency.setValueAtTime(f,t+at);o.frequency.exponentialRampToValueAtTime(to,t+at+len);g.gain.setValueAtTime(.09,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+len);o.connect(g);g.connect(sfx.destination);o.start(t+at);o.stop(t+at+len)}}catch(e){}}
+function popGolem(q){const at=q.g.position,color=q.mark.material.color;
+ const clay=()=>new THREE.MeshLambertMaterial({color:0xc9a878,map:arms[0].children[1].material.map}),snow=()=>new THREE.MeshLambertMaterial({color:0xf4fbff});
+ const piece=(y,r,build,up,side)=>{const g=new THREE.Group();g.position.set(at.x,at.y+y,at.z);S.add(g);build(g);const a=Math.random()*6.3;
+  bits.push({g,r,v:new V(Math.cos(a)*side,up,Math.sin(a)*side),spin:new V(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4),t:9})};
+ const cap=(g,y,r)=>mesh(new THREE.CylinderGeometry(r,r,.04,12),snow(),0,y,0,g);
+ piece(1.14,.26,g=>{mesh(new THREE.SphereGeometry(.3,12,10),clay(),0,0,0,g);cap(g,-.27,.16);
+  for(const k of [-1,1]){mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffffff}),k*.12,.07,.27,g);mesh(new THREE.SphereGeometry(.04,8,6),new THREE.MeshBasicMaterial({color:0x14141c}),k*.12,.07,.355,g)}},5.5,1);
+ piece(.66,.22,g=>{mesh(new THREE.SphereGeometry(.26,10,8),clay(),0,0,0,g);cap(g,.24,.14)},2.5,.8);
+ for(const k of [-1,1]){piece(.45,.08,g=>{mesh(new THREE.BoxGeometry(.1,.1,.6),clay(),0,0,0,g);mesh(new THREE.SphereGeometry(.07,8,6),snow(),0,0,-.3,g)},3.5,2);
+  piece(.2,.12,g=>mesh(new THREE.SphereGeometry(.13,8,6),clay(),0,0,0,g),3,2.4)}
+ for(let i=0;i<28;i++){const m=new THREE.Mesh(flakeGeo,i%4?flakeMats[i%3]:new THREE.MeshBasicMaterial({color}));m.position.set(at.x,at.y+.9,at.z);S.add(m);const a=Math.random()*6.3,sp=1+Math.random()*3;puffs.push({m,v:new V(Math.cos(a)*sp,1+Math.random()*4,Math.sin(a)*sp),t:.7+Math.random()*.6})}
+ const ghost=new THREE.Group(),mat1=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7,depthWrite:false});ghost.position.set(at.x,at.y+.9,at.z);S.add(ghost);
+ mesh(new THREE.SphereGeometry(.2,12,10),mat1,0,.14,0,ghost);mesh(new THREE.ConeGeometry(.2,.36,12),mat1,0,-.1,0,ghost).rotation.x=Math.PI;
+ for(const k of [-1,1])mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:0x14141c,transparent:true}),k*.07,.17,.19,ghost);
+ ghosts.push({g:ghost,t:2.6});popSound();
+ if(Math.hypot(at.x-P.x,at.z-P.z)<3.5){lunge=.4;for(const h of hands){const a=h.src&&h.src.gamepad&&h.src.gamepad.hapticActuators;if(a&&a[0])a[0].pulse(.8,120)}}}
+function clearPops(){for(const b of bits)S.remove(b.g);for(const p of puffs)S.remove(p.m);for(const g of ghosts)S.remove(g.g);bits.length=puffs.length=ghosts.length=0}
+const floorAt=(x,z,y)=>boxes.reduce((h,b)=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.h<=y+.3&&b.h>h?b.h:h,0);
+function popStep(dt){
+ prey.forEach((q,i)=>{if(shown[i]&&q.caught&&!q.g.visible&&!voting)popGolem(q);shown[i]=q.g.visible});
+ if(voting||!(beast||npc))return clearPops();
+ const off=headOff(),kick=[new V(P.x+off.x,P.y+.2,P.z+off.z)];if(R.xr.isPresenting)for(const c of vrClaws)if(c.visible)kick.push(c.getWorldPosition(new V()));
+ for(let i=bits.length-1;i>=0;i--){const b=bits[i],p=b.g.position;b.t-=dt;if(b.t<=0){S.remove(b.g);bits.splice(i,1);continue}
+  for(const k of kick){const d=p.distanceTo(k);if(d<b.r+.25&&Math.hypot(b.v.x,b.v.z)<1){const n=p.clone().sub(k).normalize();b.v.set(n.x*3,2.5,n.z*3)}}
+  b.v.y-=12*dt;p.addScaledVector(b.v,dt);const low=floorAt(p.x,p.z,p.y-b.r)+b.r;
+  if(p.y<=low){p.y=low;b.v.y=b.v.y<-1.5?-b.v.y*.45:0;b.v.x*=.8;b.v.z*=.8}
+  const still=Math.hypot(b.v.x,b.v.z)<.3&&p.y<=low+.01;if(!still){b.g.rotation.x+=b.spin.x*dt;b.g.rotation.y+=b.spin.y*dt;b.g.rotation.z+=b.spin.z*dt}
+  if(b.t<1.5)b.g.scale.setScalar(b.t/1.5)}
+ for(let i=puffs.length-1;i>=0;i--){const f=puffs[i];f.t-=dt;if(f.t<=0){S.remove(f.m);puffs.splice(i,1);continue}f.v.y-=7*dt;f.m.position.addScaledVector(f.v,dt);f.m.scale.setScalar(Math.min(1,f.t*2))}
+ for(let i=ghosts.length-1;i>=0;i--){const h=ghosts[i];h.t-=dt;if(h.t<=0){S.remove(h.g);ghosts.splice(i,1);continue}
+  h.g.position.y+=.8*dt;h.g.rotation.y=Math.atan2(P.x+off.x-h.g.position.x,P.z+off.z-h.g.position.z)+Math.sin(h.t*7)*.25;h.g.children.forEach(o=>o.material.opacity=Math.min(1,h.t)*.7)}
+ lunge=Math.max(0,lunge-dt);const k=Math.sin(lunge/.4*Math.PI);myClaws.forEach((c,i)=>{const s=i?1:-1;c.position.set(s*(.42-k*.24),-.36+k*.22,-.7-k*.45)})}
+function partyStep(dt){popStep(dt);modeStep(dt);yardStep(dt);paintT-=dt;if(paintT<=0&&winterOn){paintT=.5;paintShop();paintRecords();paintRow()}}
 dressHat();paintShop();paintRecords();paintRow();
 
 // the Owner Room: a locked door in the yard, a keypad, and a private room high above with owner switches
