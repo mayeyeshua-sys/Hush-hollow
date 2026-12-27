@@ -467,7 +467,7 @@ const sign=(w,h,pw,ph,x,y)=>{const c=document.createElement('canvas');c.width=pw
 const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,fog:false}),x,y,0,board);return{g:c.getContext('2d'),t,m}};
 const title=sign(2.6,.65,1024,256,0,3.75),cards=[-1,0,1].map((k,i)=>sign(1.15,1.45,400,504,k*1.25,2.5));
 function paint(){paintMonsters();let g=title.g;g.fillStyle='#4a3020';g.fillRect(0,0,1024,256);g.fillStyle='#f0dfb8';g.fillRect(14,14,996,228);g.fillStyle='#3a2010';g.textAlign='center';
-g.font='bold 58px Georgia';g.fillText('Choose the hunting ground',512,88);g.font='bold 74px Georgia';g.fillText(Math.max(0,Math.ceil(clock))+' s',512,170);g.font='32px Georgia';g.fillText(turn===0?'Your turn: you are the monster.':WHO[turn]+' golem is the monster this round. Survive!',512,222);title.t.needsUpdate=true;
+g.font='bold 58px Georgia';g.fillText('Choose the hunting ground',512,88);g.font='bold 74px Georgia';g.fillText(Math.max(0,Math.ceil(clock))+' s',512,170);g.font='32px Georgia';g.fillText((turn===0?'Your turn: you are the monster.':WHO[turn]+' golem is the monster this round. Survive!')+(R.xr.isPresenting?' (Hold a stick in to leave)':''),512,222);title.t.needsUpdate=true;
 cards.forEach((c,i)=>{g=c.g;const on=mine===i;g.fillStyle=on?'#ffc455':'#4a3020';g.fillRect(0,0,400,504);g.fillStyle='#f0dfb8';g.fillRect(14,14,372,476);g.fillStyle='#3a2010';g.textAlign='center';g.font='bold 40px Georgia';g.fillText(MAPS[i].name,200,66);
 const M=MAPS[i];g.fillStyle=M.out?'#2c3a28':'#4a3c30';g.fillRect(50,90,300,300);g.fillStyle='#b9aec0';
 const flat=(M.quarry?baseBoxes.slice(4).map(b=>[b.x0,b.z0,b.x1-b.x0,b.z1-b.z0]):[]).concat(M.list.map(a=>[a[0]-a[2]/2,a[1]-a[4]/2,a[2],a[4]]));
@@ -944,7 +944,11 @@ function popStep(dt){
  for(let i=ghosts.length-1;i>=0;i--){const h=ghosts[i];h.t-=dt;if(h.t<=0){S.remove(h.g);ghosts.splice(i,1);continue}
   h.g.position.y+=.8*dt;h.g.rotation.y=Math.atan2(P.x+off.x-h.g.position.x,P.z+off.z-h.g.position.z)+Math.sin(h.t*7)*.25;h.g.children.forEach(o=>o.material.opacity=Math.min(1,h.t)*.7)}
  lunge=Math.max(0,lunge-dt);const k=Math.sin(lunge/.4*Math.PI);myClaws.forEach((c,i)=>{const s=i?1:-1,m=i===lungeSide?k:0;c.position.set(s*(.42-m*.3),-.36+m*.22,-.7-m*.6)})}
-function partyStep(dt){popStep(dt);modeStep(dt);yardStep(dt);paintT-=dt;if(paintT<=0&&winterOn){paintT=.5;paintShop();paintRecords();paintRow()}}
+// in VR: push a thumbstick in and hold it for a second to leave Be the Monster
+let leaveT=0;
+function leaveStep(dt){const down=R.xr.isPresenting&&(beast||npc||voting)&&hands.some(h=>{const b=h.src&&h.src.gamepad&&h.src.gamepad.buttons;return b&&b[3]&&b[3].pressed});
+ if(!down){leaveT=0;return}leaveT+=dt;if(leaveT<1)return;leaveT=0;hands.forEach(buzz);setMode(false);say('Back in the yard.',2)}
+function partyStep(dt){leaveStep(dt);popStep(dt);modeStep(dt);yardStep(dt);paintT-=dt;if(paintT<=0&&winterOn){paintT=.5;paintShop();paintRecords();paintRow()}}
 dressHat();paintShop();paintRecords();paintRow();
 
 // the Owner Room: a locked door in the yard, a keypad, and a private room high above with owner switches
