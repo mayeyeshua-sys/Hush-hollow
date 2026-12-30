@@ -22,7 +22,8 @@ button{font:inherit;background:#fc5;color:#210;border:0;border-radius:8px;paddin
 <div class="t" id="tq" style="left:calc(50% - 42px)">QUIET</div>
 <div id="start"><div>
 <h1>Hush Hollow</h1>
-<p>You are a lantern golem with two arms and no legs. Gather blue crystals and carry them to the green Melter to earn sparks. The Listener is blind: it follows noise and catches you by touch. Stop moving or go quiet when it is close, or climb high.</p>
+<p><b>Where and when:</b> the yard is on Vell, a small frozen moon with two dim suns, on the 9th of Frostmonth, year 312 of the Long Dark. The door at the end of The Cave leads to Earth in 1897, where the golems first came from.</p>
+<p>You are a lantern golem with two arms and no legs. Mine crystal veins in the yard or in the Crystal Mine (a second cave) with your pickaxe (VR: swing your right hand. Screen: the MINE button or the M key), then carry the chunks to the green Melter to earn sparks. The Listener is blind: it follows noise and catches you by touch. Stop moving or go quiet when it is close, or climb high.</p>
 <p><b>Keyboard:</b> drag or arrow keys to look. Push with <b>A</b> and <b>D</b> (or <b>Q</b>/<b>E</b>), alternating for speed. <b>Space</b> leaps with both arms. Hold <b>Shift</b> to move quietly. Face a ledge and push to climb.</p>
 <p><b>Touch:</b> drag to look, tap LEFT and RIGHT in turn, hold QUIET to sneak.</p>
 <p><b>VR headset:</b> swipe your hands against the ground to move, pull yourself up ledges to climb, and flick the right stick to turn. Gentle hands are quiet; slaps are loud. Your stats float over your left hand. Poke the quest and shop boards with your hand. Clear a safe space first, and stop if you feel sick.</p>
@@ -62,7 +63,7 @@ const kiln=mesh(new THREE.CylinderGeometry(.9,1.1,1.2,10),new THREE.MeshBasicMat
 const gems=[[-13,3.4,-6],[13,3.4,-14],[-18,3.4,12],[10,3.6,9],[0,2,-15],[17,2,2],[-20,.6,-18],[20,.6,19]].map(p=>mesh(new THREE.OctahedronGeometry(.4),new THREE.MeshBasicMaterial({color:0x55ddff}),...p));
 // scenery: moon, stars, trees, rocks and lanterns (grouped to stay fast in a headset)
 {let n=7;const rnd=()=>(n=(n*16807)%2147483647)/2147483647,o=new THREE.Object3D(),glowMat=c=>new THREE.MeshBasicMaterial({color:c,fog:false});
-mesh(new THREE.SphereGeometry(3,24,16),glowMat(0xdfe6ff),-18,26,-60);
+mesh(new THREE.SphereGeometry(3,24,16),glowMat(0xdfe6ff),-18,26,-60);mesh(new THREE.SphereGeometry(1.8,20,14),glowMat(0xa8708c),-6,22,-60);
 const pts=[];for(let i=0;i<260;i++){const a=rnd()*6.283,h=.15+rnd()*1.1;pts.push(Math.cos(a)*Math.cos(h)*80,Math.sin(h)*80,Math.sin(a)*Math.cos(h)*80)}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));S.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xaab4dd,size:.35,fog:false})));
 const many=(geo,m,count,place)=>{const im=new THREE.InstancedMesh(geo,m,count);for(let i=0;i<count;i++){o.rotation.set(0,0,0);o.scale.set(1,1,1);place(o);o.updateMatrix();im.setMatrixAt(i,o.matrix)}S.add(im)};
@@ -110,7 +111,7 @@ v.set(grip.dx*3.5,0,grip.dz*3.5);const x=p.x+off.x,z=p.z+off.z;if(x>b.x0+.15&&x<
 function move(p,v,dt,off){let w=false,g=false;
 for(const a of ['x','z']){const o=p[a];p[a]+=v[a]*dt;if(hit(p.x+off.x,p.y,p.z+off.z)){p[a]=o;v[a]=0;w=true}}
 p.y+=v.y*dt;const b=hit(p.x+off.x,p.y,p.z+off.z);if(b){p.y=b.h;v.y=0;g=true}if(p.y<=0){p.y=0;v.y=0;g=true}
-if(p.x+off.x>150){const c=caveNear(p.x+off.x,p.z+off.z);if(c.d>CW){p.x=c.x+(p.x+off.x-c.x)*CW/c.d-off.x;p.z=c.z+(p.z+off.z-c.z)*CW/c.d-off.z}}if(p.y>70){if(p.y<=80){p.y=80;v.y=0;g=true}const cx=Math.max(-4.7,Math.min(4.7,p.x+off.x)),cz=Math.max(-4.7,Math.min(4.7,p.z+off.z));p.x=cx-off.x;p.z=cz-off.z}return{w,g}}
+if(p.x+off.x>150){const c=caveNear(p.x+off.x,p.z+off.z);if(c.d>CW){p.x=c.x+(p.x+off.x-c.x)*CW/c.d-off.x;p.z=c.z+(p.z+off.z-c.z)*CW/c.d-off.z}}if(p.x+off.x<-150){const dx=p.x+off.x+200,dz=p.z+off.z+9,l=Math.hypot(dx,dz);if(l>9.6){p.x=-200+dx*9.6/l-off.x;p.z=-9+dz*9.6/l-off.z}}if(p.y>70){if(p.y<=80){p.y=80;v.y=0;g=true}const cx=Math.max(-4.7,Math.min(4.7,p.x+off.x)),cz=Math.max(-4.7,Math.min(4.7,p.z+off.z));p.x=cx-off.x;p.z=cz-off.z}return{w,g}}
 
 const CAVE=[[200,3],[200,-9],[208,-17],[208,-29],[200,-37],[200,-48]],CW=2.2;
 function caveNear(x,z){let best={d:1e9,x,z};for(let i=1;i<CAVE.length;i++){const [ax,az]=CAVE[i-1],[bx,bz]=CAVE[i],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))),px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz);if(d<best.d)best={d,x:px,z:pz}}return best}
@@ -173,7 +174,7 @@ const speed=h.prev?w.distanceTo(h.prev)/dt:0;h.prev=w;
 if(on){if(!h.a){h.a=w.clone();slap=Math.max(slap,speed)}d.add(h.a.clone().sub(w));n++;
 const top=boxes.find(b=>w.x>b.x0-.1&&w.x<b.x1+.1&&w.z>b.z0-.1&&w.z<b.z1+.1&&Math.abs(w.y-b.h)<.3&&b.h>P.y+.1);
 if(top&&h.a.y-w.y>.08){const o=headOff(),x=P.x+o.x,z=P.z+o.z,dx=w.x-x,dz=w.z-z,l=Math.hypot(dx,dz)||1;mantle(x,P.y,z,dx/l,dz/l)}}else h.a=null;
-for(const g of gems)if(g.visible&&g.position.distanceTo(w)<.6)take(g)}
+for(const g of gems)if(classic&&g.visible&&g.position.distanceTo(w)<.6)take(g)}
 if(slap>1.2)makeNoise(Math.min(1,slap/5));
 if(n){d.divideScalar(n);vel.copy(d).divideScalar(dt).clampLength(0,7);hist.push(vel.clone());if(hist.length>6)hist.shift();wasHeld=true}
 else if(wasHeld){wasHeld=false;const m=new V();hist.forEach(v=>m.add(v));vel.copy(m.divideScalar(hist.length||1)).multiplyScalar(1.15).clampLength(0,7);hist=[];if(vel.length()>2)makeNoise(Math.min(1,vel.length()/7))}
@@ -243,18 +244,37 @@ const MX=-5.5,MZ=16;
 [[0,MZ-1.3,.12,2.4,.12,1.2],[0,MZ+1.3,.12,2.4,.12,1.2],[0,MZ,.12,.12,2.72,2.4]].forEach(a=>mesh(new THREE.BoxGeometry(a[2],a[3],a[4]),mat(0xb08a50),MX,a[5],a[1]));
 const me=new THREE.Group();S.add(me);
 const skinMat=()=>new THREE.MeshLambertMaterial({color:0xc9a878,map:arms[0].children[1].material.map});
-const myHead=mesh(new THREE.SphereGeometry(.28,16,12),skinMat(),0,0,0,me);
-const myEyes=[-1,1].map(k=>{mesh(new THREE.SphereGeometry(.085,10,8),new THREE.MeshBasicMaterial({color:0x140c0c}),k*.11,.04,.22,myHead);
-return mesh(new THREE.SphereGeometry(.065,10,8),new THREE.MeshBasicMaterial({color:0x7ff4ff}),k*.11,.04,.29,myHead)});
-const myBody=mesh(new THREE.SphereGeometry(.24,12,10),skinMat(),0,0,0,me);
-const myArms=[0,1].map(()=>({hand:mesh(new THREE.SphereGeometry(.12,10,8),skinMat(),0,0,0,me),bar:mesh(new THREE.BoxGeometry(.07,.07,1),skinMat(),0,0,0,me)}));
+// ---- the golem, remastered: a squat lantern golem with a capped head, thick arms, mitten hands and no legs
+const torsoGeo=new THREE.LatheGeometry([[.001,-.24],[.17,-.23],[.25,-.14],[.285,0],[.25,.13],[.16,.215],[.001,.235]].map(([r,y])=>new THREE.Vector2(r,y)),14);
+const headGeo=new THREE.SphereGeometry(.25,16,12);headGeo.scale(1.12,.84,1);
+const mittenGeo=new THREE.SphereGeometry(.12,10,8);mittenGeo.scale(1,.85,1.15);
+const flat=c=>new THREE.MeshLambertMaterial({color:c}),lit=c=>new THREE.MeshBasicMaterial({color:c,fog:false});
+// the lantern in its chest: a stone ring, a glowing heart and two bars
+function lantern(body,color){const g=new THREE.Group();g.position.set(0,.01,.272);body.add(g);
+ mesh(new THREE.SphereGeometry(.078,12,10),lit(color),0,0,-.03,g);mesh(new THREE.TorusGeometry(.092,.024,8,18),flat(0x4a4048),0,0,.018,g);
+ for(const x of [-.032,.032])mesh(new THREE.BoxGeometry(.014,.17,.014),flat(0x4a4048),x,0,.052,g);
+ mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,fog:false}),0,0,0,g);return g}
+function stoneCap(head){const g=new THREE.Group();head.add(g);mesh(new THREE.CylinderGeometry(.12,.18,.07,10),flat(0x6a5e5a),0,.205,0,g);mesh(new THREE.SphereGeometry(.045,8,6),flat(0x6a5e5a),0,.26,0,g);return g}
+function golemHead(g,mat,eyeColor){mesh(headGeo,mat,0,0,0,g);stoneCap(g);for(const k of [-1,1]){mesh(new THREE.SphereGeometry(.056,10,8),lit(0x1a100c),k*.1,.01,.215,g);mesh(new THREE.SphereGeometry(.034,8,6),lit(eyeColor),k*.1,.01,.256,g)}}
+// one thick arm from shoulder to mitten hand
+function golemArm(g,mat,side,from,to){const d=to.clone().sub(from),bar=mesh(new THREE.CylinderGeometry(.05,.078,d.length(),9),mat,0,0,0,g);bar.position.copy(from).addScaledVector(d,.5);bar.quaternion.setFromUnitVectors(UP,d.normalize().negate());
+ mesh(new THREE.SphereGeometry(.09,10,8),mat,from.x,from.y,from.z,g);mesh(mittenGeo,mat,to.x,to.y,to.z,g);mesh(new THREE.SphereGeometry(.052,8,6),mat,to.x-side*.1,to.y+.03,to.z+.03,g)}
+const orbiters=[];
+function pebbles(g,y){const o=new THREE.Group();o.position.y=y;g.add(o);for(let i=0;i<3;i++){const a=i*2.094;mesh(new THREE.DodecahedronGeometry(.055+i*.008),flat(0x8a7a72),Math.cos(a)*.27,i*.035,Math.sin(a)*.27,o)}orbiters.push(o);return o}
+const myHead=mesh(headGeo,skinMat(),0,0,0,me),myCap=stoneCap(myHead);
+arms.forEach(a=>{const bar=a.children[0],hand=a.children[1];bar.geometry=new THREE.CylinderGeometry(.06,.095,.7,10);bar.geometry.rotateX(Math.PI/2);bar.geometry.rotateY(Math.PI);hand.geometry=mittenGeo.clone();hand.geometry.scale(1.15,1.15,1.15);mesh(new THREE.SphereGeometry(.06,8,6),hand.material,-a.userData.s*.12,.04,.04,hand)});
+hands.forEach((h,i)=>{h.m.geometry=mittenGeo;mesh(new THREE.SphereGeometry(.045,8,6),h.m.material,i?-.1:.1,.03,-.02,h.m)});
+const myEyes=[-1,1].map(k=>{mesh(new THREE.SphereGeometry(.06,10,8),lit(0x1a100c),k*.1,.01,.21,myHead);
+return mesh(new THREE.SphereGeometry(.038,10,8),lit(0x7ff4ff),k*.1,.01,.252,myHead)});
+const myBody=mesh(torsoGeo,skinMat(),0,0,0,me);lantern(myBody,0xffc860);const myPebbles=pebbles(me,0);
+const myArms=[0,1].map(()=>({hand:mesh(mittenGeo,skinMat(),0,0,0,me),bar:mesh(new THREE.BoxGeometry(.11,.11,1),skinMat(),0,0,0,me)}));
 function mirror(){const off=headOff(),vr=R.xr.isPresenting;
 const head=new V(P.x+off.x,P.y+(vr?cam.position.y:1.2),P.z+off.z);
 me.visible=head.x>MX+.2&&head.x<MX+6&&Math.abs(head.z-MZ)<2.5;if(!me.visible)return;
 const flip=v=>(v.x=2*MX-v.x,v);
 rig.updateMatrixWorld(true);const look=new V(0,0,-1).applyQuaternion(cam.quaternion).applyAxisAngle(UP,vr?yaw:0);look.x=-look.x;
 flip(head);myHead.position.copy(head);myHead.lookAt(head.clone().add(look));
-myBody.position.copy(head);myBody.position.y-=.42;
+myBody.position.copy(head);myBody.position.y-=.44;myBody.rotation.y=Math.atan2(look.x,look.z);myPebbles.position.copy(myBody.position);myPebbles.position.y-=.42;myCap.visible=!classic&&!(hatB&&hatB.children.length);
 [0,1].forEach(i=>{const src=vr?hands[i].m:arms[i].children[1],h=flip(src.getWorldPosition(new V())),a=myArms[i];
 a.hand.position.copy(h);a.bar.position.copy(myBody.position).lerp(h,.5);a.bar.scale.z=Math.max(.01,myBody.position.distanceTo(h));a.bar.lookAt(h)});
 myEyes.forEach(e=>e.scale.copy(eyes[0].scale))}
@@ -397,8 +417,8 @@ if(!held)vel.y-=12*dt;
 const off=headOff();
 climb(P,vel,dt,off);const c=move(P,vel,dt,off);if(c.w)wall=.6;ground=c.g;
 if(ground&&!held){const f=Math.exp(-5*dt);vel.x*=f;vel.z*=f}
-for(const g of gems){g.rotation.y+=dt;if(g.visible&&g.position.distanceTo(new V(P.x+off.x,P.y+.8,P.z+off.z))<1.4)take(g)}
-if(carry&&Math.hypot(P.x+off.x,P.z+off.z-10)<2.2){save.sparks+=carry*10;say('+'+carry*10+' sparks');carry=0;persist();hud();makeNoise(.8);if(gems.every(g=>!g.visible))gems.forEach(g=>g.visible=true)}
+for(const g of gems){if(classic)g.rotation.y+=dt;if(classic&&g.visible&&g.position.distanceTo(new V(P.x+off.x,P.y+.8,P.z+off.z))<1.4)take(g)}
+if(carry&&Math.hypot(P.x+off.x,P.z+off.z-10)<2.2){grindQ+=carry;save.sparks+=carry*10;say('+'+carry*10+' sparks');carry=0;persist();hud();makeNoise(.8);if(gems.every(g=>!g.visible))gems.forEach(g=>g.visible=true)}
 if(grace<0){const to=target.clone().sub(mpos);to.y=0;const dist=to.length();
 if(dist<1)target.set((Math.random()-.5)*44,0,(Math.random()-.5)*44);
 else{to.multiplyScalar((noise>.2?4.2:2.2)/dist);to.y=-4;const m=move(mpos,to,dt,new V());if(m.w){mpos.y=Math.min(mpos.y+8*dt,3);stuck+=dt;if(stuck>.8){target.set(mpos.x+(Math.random()-.5)*16,0,mpos.z+(Math.random()-.5)*16);stuck=0}}else stuck=0}
@@ -417,8 +437,8 @@ $('fill').style.width=noise*100+'%'}
 let kind=0,fx=0,beast=false,left=120,echoCool=0,echoShow=0,snap=false,walkHeld=false,over=0;
 const prey=[0x66e0ff,0x9dff8a,0xff9ad5].map(c=>{const g=new THREE.Group();S.add(g);g.visible=false;
 const skin=()=>new THREE.MeshLambertMaterial({color:0xc9a878,map:arms[0].children[1].material.map});
-mesh(new THREE.SphereGeometry(.3,12,10),skin(),0,1.1,0,g);mesh(new THREE.SphereGeometry(.26,10,8),skin(),0,.66,0,g);
-for(const k of [-1,1]){mesh(new THREE.SphereGeometry(.06,8,6),new THREE.MeshBasicMaterial({color:c}),k*.11,1.15,.27,g);const a=mesh(new THREE.BoxGeometry(.1,.1,.7),skin(),k*.34,.4,.1,g);a.rotation.x=.7;mesh(new THREE.SphereGeometry(.13,8,6),skin(),k*.34,.13,.38,g)}
+const hd=new THREE.Group();hd.position.y=1.11;g.add(hd);golemHead(hd,skin(),c);lantern(mesh(torsoGeo,skin(),0,.67,0,g),c);pebbles(g,.22);
+for(const k of [-1,1])golemArm(g,skin(),k,new V(k*.25,.8,0),new V(k*.43,.36,.14));
 const mark=mesh(new THREE.CylinderGeometry(.12,.12,7,6),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,depthTest:false,fog:false}),0,5,0,g);mark.renderOrder=8;
 return{g,mark,p:new V(),to:new V(),rest:0,caught:false}});
 // your claws: on screen they ride with the camera, in VR they follow the controllers
@@ -766,7 +786,7 @@ for(let i=-4;i<=4;i++){const s=mesh(new THREE.BoxGeometry(.09,.22,.02),L(0x16161
 mesh(new THREE.BoxGeometry(.55,.42,.05),new THREE.MeshBasicMaterial({color:0xff8830}),.45,1.05,.31,M);
 const s=screen(.75,.55,375,275);s.m.position.set(-.38,1.05,.31);M.add(s.m);const g=s.g;g.fillStyle='#04180a';g.fillRect(0,0,375,275);g.fillStyle='#7dff9a';g.textAlign='center';g.font='bold 62px monospace';g.fillText('MELTER',187,80);g.font='30px monospace';g.fillText('BRING CRYSTALS',187,160);g.fillText('1 = 10 SPARKS',187,215);s.t.needsUpdate=true;
 for(const [x,c] of [[-.55,0x3bff6a],[-.3,0xff3b3b]])mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:c}),x,.55,.32,M);
-const top=screen(1.5,.32,512,110);top.m.position.set(0,1.75,0);M.add(top.m);const t=top.g;t.fillStyle='#12141a';t.fillRect(0,0,512,110);t.fillStyle='#f4ecd8';t.textAlign='center';t.textBaseline='middle';t.font='bold 74px Georgia';t.fillText('MELTER',256,58);top.t.needsUpdate=true}
+const top=screen(1.5,.32,512,110);top.m.position.set(0,2.85,-.48);M.add(top.m);const t=top.g;t.fillStyle='#12141a';t.fillRect(0,0,512,110);t.fillStyle='#f4ecd8';t.textAlign='center';t.textBaseline='middle';t.font='bold 74px Georgia';t.fillText('MELTER',256,58);top.t.needsUpdate=true}
 // the yard is bigger than the other maps: its walls move out while it is showing
 const YARD=1.3,wallHome=wallMeshes.map(m=>({p:m.position.clone(),s:m.scale.clone()})),wallBoxes=boxes.slice(0,4),boxHome=wallBoxes.map(b=>({...b}));
 function sizeYard(k){wallMeshes.forEach((m,i)=>{const h=wallHome[i];m.position.set(h.p.x*k,h.p.y,h.p.z*k);const g=m.geometry.parameters;if(g.width>g.depth)m.scale.x=h.s.x*k;else m.scale.z=h.s.z*k});
@@ -855,8 +875,8 @@ if(n==='Owner crown'){const au=new THREE.MeshLambertMaterial({color:0xffcf3a,emi
 if(n==='Antlers')for(const k of [-1,1]){for(const [x,y,h,rz] of [[.15,.38,.3,-.5],[.24,.5,.18,.3],[.12,.52,.16,.2]])mesh(new THREE.CylinderGeometry(.02,.028,h,6),lm(0x8a6238),k*x,y,0,g).rotation.z=k*rz}return g}
 // a mannequin beside the wardrobe and your reflection both wear what you pick
 const doll=new THREE.Group();doll.position.set(SHOPX-2.3,0,SHOPZ-.4);winter.add(doll);const dm=lm(0xc9a878);dm.map=arms[0].children[1].material.map;
-mesh(new THREE.SphereGeometry(.28,16,12),dm,0,1.25,0,doll);mesh(new THREE.SphereGeometry(.24,12,10),dm,0,.82,0,doll);mesh(new THREE.CylinderGeometry(.5,.6,.4,12),lm(0x2a2c33),0,.2,0,doll);
-for(const k of [-1,1]){mesh(new THREE.SphereGeometry(.07,8,6),bm2(0x7ff4ff),k*.11,1.29,-.26,doll);mesh(new THREE.SphereGeometry(.12,10,8),dm,k*.42,.62,0,doll)}
+mesh(new THREE.CylinderGeometry(.5,.6,.4,12),lm(0x2a2c33),0,.2,0,doll);
+{const d=new THREE.Group();d.rotation.y=Math.PI;doll.add(d);const hd=new THREE.Group();hd.position.y=1.25;d.add(hd);golemHead(hd,dm,0x7ff4ff);hd.children[1].visible=false;lantern(mesh(torsoGeo,dm,0,.81,0,d),0xffc860);for(const k of [-1,1])golemArm(d,dm,k,new V(k*.25,.94,0),new V(k*.43,.56,.12));pebbles(d,.46)}
 let hatA=null,hatB=null;
 function dressHat(){if(hatA)doll.remove(hatA);if(hatB)myHead.remove(hatB);hatA=makeHat(save.hat);hatA.position.y=1.25;doll.add(hatA);hatB=makeHat(save.hat);myHead.add(hatB);
 const sk=SKINS.find(k=>k[2]===save.skin)||SKINS[0];dm.color.setHex(sk[1]);[myHead,myBody,...myArms.map(a=>a.hand)].forEach(m=>m.material.color.setHex(sk[1]))}
@@ -908,7 +928,7 @@ if(sandbox){grace=10;mon.visible=false;if(!ground)vel.y+=6*dt}else mon.visible=t
 thingStep(dt);
 if(banked>lastBank){save.rec.melted+=banked-lastBank;persist()}lastBank=banked}
 let lastBank=0,paintT=0;
-// takedowns: a caught golem becomes a snow toy that gets pulled apart piece by piece (no gore): head, arms, legs, then the body splits and a little ghost floats off.
+// takedowns: a caught golem becomes a snow toy that gets pulled apart piece by piece (no gore): head, arms, then the body splits and a little ghost floats off.
 // In VR, hold a grip button on a part and pull. Otherwise (or if you wait) the claws pluck it for you.
 const bits=[],puffs=[],ghosts=[],shown=[],dolls=[],held=[null,null],gripWas=[false,false];let lunge=0,lungeSide=0;
 const flakeGeo=new THREE.SphereGeometry(.05,6,5),flakeMats=[0xffffff,0xdff4ff,0xffe9a8].map(c=>new THREE.MeshBasicMaterial({color:c}));
@@ -922,11 +942,9 @@ function popGolem(q){const color=q.mark.material.color,vr=R.xr.isPresenting;
  const doll=new THREE.Group();S.add(doll);
  const part=(x,y,z,r,build)=>{const g=new THREE.Group();g.position.set(x,y,z);doll.add(g);build(g);return{g,r}};
  const cap=(g,y,r)=>mesh(new THREE.CylinderGeometry(r,r,.04,12),snow(),0,y,0,g);
- const parts=[part(0,1.14,0,.3,g=>{mesh(new THREE.SphereGeometry(.3,12,10),clay(),0,0,0,g);cap(g,-.27,.16);
-  for(const k of [-1,1]){mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffffff}),k*.12,.07,.27,g);mesh(new THREE.SphereGeometry(.04,8,6),new THREE.MeshBasicMaterial({color:0x14141c}),k*.12,.07,.355,g)}})];
- for(const k of [-1,1])parts.push(part(k*.36,.48,.08,.14,g=>{mesh(new THREE.BoxGeometry(.1,.1,.6),clay(),0,0,0,g).rotation.x=.9;mesh(new THREE.SphereGeometry(.13,8,6),clay(),0,-.27,.21,g);mesh(new THREE.SphereGeometry(.08,8,6),snow(),0,.23,-.18,g)}));
- for(const k of [-1,1])parts.push(part(k*.14,.27,0,.12,g=>{mesh(new THREE.CylinderGeometry(.08,.07,.4,8),clay(),0,0,0,g);mesh(new THREE.BoxGeometry(.16,.09,.24),clay(),0,-.21,.05,g);cap(g,.21,.08)}));
- parts.push(part(0,.68,0,.26,g=>mesh(new THREE.SphereGeometry(.26,12,10),clay(),0,0,0,g)));
+  const parts=[part(0,1.11,0,.27,g=>golemHead(g,clay(),color))];
+ for(const k of [-1,1])parts.push(part(k*.34,.58,.07,.16,g=>golemArm(g,clay(),k,new V(-k*.09,.22,-.07),new V(k*.09,-.22,.07))));
+ parts.push(part(0,.67,0,.27,g=>lantern(mesh(torsoGeo,clay(),0,0,0,g),color)));
  const mine=beast&&!npc&&Math.hypot(q.g.position.x-P.x,q.g.position.z-P.z)<4,d={doll,parts,color,mine,wait:vr&&mine?4:.5,at:null,dir:null};
  if(mine){save.kits=Math.min(20,(save.kits??1)+1);persist();const e=cam.getWorldPosition(new V()),f=cam.getWorldDirection(new V());f.y=0;f.lengthSq()?f.normalize():f.set(0,0,-1);
   const off=headOff(),side=dolls.filter(k=>k.mine).length*.8,far2=vr?.7:1.6;
@@ -962,7 +980,7 @@ function dollStep(dt){const vr=R.xr.isPresenting,off=headOff();
   if(d.wait<=0){pluck(d,0);d.wait=vr&&d.mine?.8:.55}}}
 function clearPops(){for(const d of dolls)S.remove(d.doll);for(const o of held)if(o)S.remove(o.p.g);held[0]=held[1]=null;dolls.length=0;for(const b of bits)S.remove(b.g);for(const p of puffs)S.remove(p.m);for(const g of ghosts)S.remove(g.g);bits.length=puffs.length=ghosts.length=0}
 const floorAt=(x,z,y)=>boxes.reduce((h,b)=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.h<=y+.3&&b.h>h?b.h:h,0);
-function popStep(dt){
+function popStep(dt){for(const o of orbiters)o.rotation.y+=dt*1.6;
  prey.forEach((q,i)=>{if(shown[i]&&q.caught&&!q.g.visible&&!voting)popGolem(q);shown[i]=q.g.visible});
  if(voting||!(beast||npc))return clearPops();
  dollStep(dt);
@@ -979,7 +997,7 @@ function popStep(dt){
  lunge=Math.max(0,lunge-dt);const k=Math.sin(lunge/.4*Math.PI);myClaws.forEach((c,i)=>{const s=i?1:-1,m=i===lungeSide?k:0;c.position.set(s*(.42-m*.3),-.36+m*.22,-.7-m*.6)})}
 // in VR: push a thumbstick in and hold it for a second to leave Be the Monster
 let leaveT=0;
-function leaveStep(dt){const down=R.xr.isPresenting&&(beast||npc||voting||classic||P.x>150)&&hands.some(h=>{const b=h.src&&h.src.gamepad&&h.src.gamepad.buttons;return b&&b[3]&&b[3].pressed});
+function leaveStep(dt){const down=R.xr.isPresenting&&(beast||npc||voting||classic||Math.abs(P.x)>150)&&hands.some(h=>{const b=h.src&&h.src.gamepad&&h.src.gamepad.buttons;return b&&b[3]&&b[3].pressed});
  if(!down){leaveT=0;return}leaveT+=dt;if(leaveT<1)return;leaveT=0;hands.forEach(buzz);setMode(false);say('Back in the yard.',2)}
 function partyStep(dt){leaveStep(dt);popStep(dt);modeStep(dt);yardStep(dt);paintT-=dt;if(paintT<=0&&winterOn){paintT=.5;paintShop();paintRecords();paintRow()}}
 dressHat();paintShop();paintRecords();paintRow();
@@ -1045,7 +1063,7 @@ const ear={p:new V(),m:new V(),g:[new V(),new V(),new V()],step:0,mstep:0,gstep:
 function soundStep(dt){$('snd').textContent='Sound: '+(soundOn?'on':'off');
  if(wind)wind.gain.value=playing&&soundOn?wind.gain.value:0;
  if(!sfx||!playing){ear.p.copy(P);ear.m.copy(mpos);ear.sparks=save.sparks;ear.carry=carry;return}
- const indoor=!!(MAPS[curMap]&&MAPS[curMap].roof),snow=!beast&&!npc&&!voting&&!classic&&P.x<150,monster=beast&&!voting;
+ const indoor=!!(MAPS[curMap]&&MAPS[curMap].roof),snow=!beast&&!npc&&!voting&&!classic&&Math.abs(P.x)<150,monster=beast&&!voting;
  // wind outside, a low hum inside
  if(!wind){try{const src=sfx.createBufferSource();src.buffer=noiseBuf();src.loop=true;windFilter=sfx.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=350;wind=sfx.createGain();wind.gain.value=0;src.connect(windFilter);windFilter.connect(wind);wind.connect(master);src.start()}catch(e){}}
  if(wind){const gust=Math.sin(performance.now()/2300)+Math.sin(performance.now()/900)*.4;wind.gain.value=soundOn?(indoor?.012:.03+gust*.008):0;windFilter.frequency.value=indoor?160:380+gust*140}
@@ -1098,57 +1116,74 @@ for(const [x,z] of [[200,-5],[208,-23],[200,-43]]){const l=new THREE.PointLight(
 sign('THE CAVE',2.4,'#ffe9b0',caveG,200,2.8,-6);
 // the door at the end, and the way out behind you
 const door=(x,z,ry,title,parent)=>{const d=new THREE.Group();d.position.set(x,0,z);d.rotation.y=ry;parent.add(d);mesh(new THREE.BoxGeometry(1.5,2.6,.16),lam2(0x6a4424),0,1.3,0,d);for(const k of [-.82,.82])mesh(new THREE.BoxGeometry(.14,2.75,.26),lam2(0x8a8078),k,1.37,0,d);mesh(new THREE.BoxGeometry(1.78,.16,.26),lam2(0x8a8078),0,2.72,0,d);mesh(new THREE.SphereGeometry(.07,8,6),glow(0xffd86a),.5,1.2,.13,d);sign(title,1.7,'#8ffff0',d,0,3.05,.1);return d};
-door(200,-49,0,'THE FIRST HOLLOW',caveG);door(200,2.9,Math.PI,'BACK TO THE YARD',caveG)}
+door(200,-49,0,'EARTH · 1897',caveG);door(200,2.9,Math.PI,'BACK TO THE YARD',caveG)}
 // the way home from the first version
 const homeDoor=new THREE.Group();homeDoor.position.set(0,0,19);homeDoor.visible=false;S.add(homeDoor);
 {const m=c=>new THREE.MeshLambertMaterial({color:c});mesh(new THREE.BoxGeometry(1.5,2.6,.16),m(0x6a4424),0,1.3,0,homeDoor);for(const k of [-.82,.82])mesh(new THREE.BoxGeometry(.14,2.75,.26),m(0x8a8078),k,1.37,0,homeDoor);
-const sc=screen(1.7,.34,640,128),g=sc.g;g.font='bold 80px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#8ffff0';g.fillText('BACK TO TODAY',320,66,620);sc.t.needsUpdate=true;sc.m.material.transparent=true;sc.m.position.set(0,3,-.1);sc.m.rotation.y=Math.PI;homeDoor.add(sc.m)}
+const sc=screen(1.7,.34,640,128),g=sc.g;g.font='bold 80px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#8ffff0';g.fillText('BACK TO VELL',320,66,620);sc.t.needsUpdate=true;sc.m.material.transparent=true;sc.m.position.set(0,3,-.1);sc.m.rotation.y=Math.PI;homeDoor.add(sc.m)}
 // the Listener exactly as it looked back then
 {oldMon=new THREE.Group();oldMon.visible=false;S.add(oldMon);const m=c=>new THREE.MeshLambertMaterial({color:c});
 mesh(new THREE.ConeGeometry(.8,2.4,9),m(0x2a1830),0,1.5,0,oldMon);mesh(new THREE.SphereGeometry(.45,10,8),m(0xd8d0c0),0,2.8,0,oldMon);
 for(let i=0;i<6;i++){const a=i*Math.PI/3,h=mesh(new THREE.ConeGeometry(.14,.9,6),m(0xb03048),Math.cos(a)*.6,2.9,Math.sin(a)*.6,oldMon);h.rotation.set(Math.sin(a)*1.57,0,-Math.cos(a)*1.57)}}
 const backToYard=()=>{const x=caveMouth.x+1.6,z=caveMouth.z+1.3;warp(x,0,z,Math.atan2(x,z-14));grace=Math.max(grace,4);caveWait=1.5;say('Back in the yard.',2)};
-function startClassic(){classic=true;carry=0;gems.forEach(g=>g.visible=true);warp(0,0,14,0);mpos.set(0,0,-20);target.copy(mpos);was.copy(mpos);noise=0;grace=6;caveWait=1.5;showWinter(false);hud();say('The very first Hush Hollow. The door behind you leads back.',5)}
-function endClassic(){if(!classic)return;classic=false;oldMon.visible=false;homeDoor.visible=false;mon.visible=true}
-function caveStep(dt){const off=headOff(),x=P.x+off.x,z=P.z+off.z,free=playing&&!beast&&!npc&&!voting&&!scare&&!spec;caveWait-=dt;
- caveG.visible=x>150;flakes.visible=x<150;homeDoor.visible=classic;
+// in the very first Hollow you wear the golem as it was before the remaster
+let remaster=null;
+function oldGolem(on){const sw=(m,old)=>{m.userData.now=m.userData.now||m.geometry;m.geometry=on?(m.userData.old=m.userData.old||old()):m.userData.now};
+ const ball=(r,a=10,b=8)=>()=>new THREE.SphereGeometry(r,a,b),box=(x,y,z)=>()=>new THREE.BoxGeometry(x,y,z);
+ for(const a of arms){sw(a.children[0],box(.11,.11,.7));sw(a.children[1],ball(.13,8,6));a.children[1].children[0].visible=!on}
+ for(const h of hands){sw(h.m,ball(.1));h.m.children[0].visible=!on}
+ sw(myHead,ball(.28,16,12));sw(myBody,ball(.24,12,10));myBody.children[0].visible=!on;myPebbles.visible=!on;
+ for(const a of myArms){sw(a.hand,ball(.12));sw(a.bar,box(.07,.07,1))}
+ [1,3].forEach((n,i)=>{const dark=myHead.children[n],lit=myEyes[i],k=i?1:-1;sw(dark,ball(.085));sw(lit,ball(.065));dark.position.set(k*(on?.11:.1),on?.04:.01,on?.22:.21);lit.position.set(k*(on?.11:.1),on?.04:.01,on?.29:.252)})}
+function startClassic(){oldGolem(true);classic=true;carry=0;gems.forEach(g=>g.visible=true);warp(0,0,14,0);mpos.set(0,0,-20);target.copy(mpos);was.copy(mpos);noise=0;grace=6;caveWait=1.5;showWinter(false);hud();say('Earth, 1897. The first Hush Hollow. The door behind you leads back to Vell.',6)}
+function endClassic(){if(!classic)return;classic=false;oldGolem(false);oldMon.visible=false;homeDoor.visible=false;mon.visible=true}
+// place and date signs, and the right sky for each world
+function placeSign(title,line,color,parent){const sc=screen(3.6,.9,800,200),g=sc.g;g.fillStyle='rgba(12,16,34,.85)';g.fillRect(0,0,800,200);g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.font='bold 82px Georgia';g.fillText(title,400,70,760);g.fillStyle='#eef';g.font='40px Georgia';g.fillText(line,400,150,760);sc.t.needsUpdate=true;sc.m.material.transparent=true;sc.m.position.set(0,1.1,0);const n=new THREE.Group(),post=new THREE.Mesh(new THREE.BoxGeometry(.14,2,.14),new THREE.MeshBasicMaterial({color:0x4a3524}));post.position.set(0,-.1,-.08);n.add(post,sc.m);n.position.set(-3.6,1,7.5);n.rotation.y=.5;parent.add(n);return n}
+placeSign('VELL','9th of Frostmonth, Year 312 of the Long Dark','#9fe0ff',winter);
+const earthSign=placeSign('EARTH','The first Hush Hollow, 1897','#ffe9b0',S);earthSign.visible=false;
+const skyBalls=outdoorBits.filter(m=>m.isMesh&&!m.isInstancedMesh);
+function skyStep(){earthSign.visible=classic;skyBalls[0].material.color.setHex(classic?0xdfe6ff:0xd99a6a);skyBalls[1].visible=!classic&&skyBalls[0].visible}
+function caveStep(dt){skyStep();const off=headOff(),x=P.x+off.x,z=P.z+off.z,free=playing&&!beast&&!npc&&!voting&&!scare&&!spec;caveWait-=dt;
+ caveG.visible=x>150;flakes.visible=Math.abs(x)<150;homeDoor.visible=classic;
  if(classic){mon.visible=false;oldMon.visible=true;oldMon.position.copy(mpos);oldMon.rotation.y=Math.atan2(target.x-mpos.x,target.z-mpos.z)}
  if(!free)return;
  if(x>150){grace=Math.max(grace,3);if(z<-47.2&&Math.abs(x-200)<1.3)startClassic();else if(z>2&&caveWait<=0)backToYard();return}
  if(caveWait>0||P.y>1.5)return;
- if(classic){if(Math.abs(x)<.9&&Math.abs(z-19)<.9){endClassic();warp(0,0,14,0);grace=5;caveWait=1.5;say('Back to today.',2)}}
+ if(classic){if(Math.abs(x)<.9&&Math.abs(z-19)<.9){endClassic();warp(0,0,14,0);grace=5;caveWait=1.5;say('Back on Vell.',2)}}
  else if(winterOn&&Math.hypot(x-caveMouth.x,z-caveMouth.z)<1.1){warp(200,0,0,0);grace=Math.max(grace,3);caveWait=1.5;say('The Cave. Find the door at the end.',4)}}
 // ---- Snow Golem Workshop: rebuild the pieces you collect from takedowns into your own snow golems
 const GCOL=[['Snow',0xf4fbff],['Ice',0x8fd8ff],['Berry',0xff7ab0],['Mint',0x8fe8a8],['Sun',0xffd45a],['Plum',0xb58cff]];
-const PIECE_AT=[[-.14,.27,0],[.14,.27,0],[0,.68,0],[-.36,.48,.08],[.36,.48,.08],[0,1.14,0]];
-save.kits=save.kits??1;save.placed=Array.isArray(save.placed)?save.placed:[];save.statues=Array.isArray(save.statues)?save.statues:[];save.gcol=(save.gcol|0)%GCOL.length;
+// pieces: 0 body, 1 and 2 arms, 3 head (no legs: the body sits flat)
+const PIECE_AT=[[0,.25,0],[-.32,.27,.03],[.32,.27,.03],[0,.68,0]],PIECES=PIECE_AT.length;
+save.kits=save.kits??1;save.placed=Array.isArray(save.placed)?save.placed:[];
+if(save.legless!==true){save.placed=save.placed.filter(i=>i>1&&i<6).map(i=>i-2);save.legless=true}
+if(save.placed.length>=PIECES)save.placed=[];save.statues=Array.isArray(save.statues)?save.statues:[];save.gcol=(save.gcol|0)%GCOL.length;
 function snowPiece(i,col){const g=new THREE.Group(),body=new THREE.MeshLambertMaterial({color:GCOL[col][1],emissive:0x151820}),snow=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x202530}),coal=new THREE.MeshBasicMaterial({color:0x14141c});
- if(i<2){mesh(new THREE.CylinderGeometry(.08,.07,.4,8),body,0,0,0,g);mesh(new THREE.BoxGeometry(.16,.09,.24),snow,0,-.21,.05,g)}
- else if(i===2){mesh(new THREE.SphereGeometry(.26,12,10),body,0,0,0,g);for(const y of [.08,-.06])mesh(new THREE.SphereGeometry(.035,8,6),coal,0,y,.255,g)}
- else if(i<5){mesh(new THREE.BoxGeometry(.1,.1,.6),body,0,0,0,g).rotation.x=.9;mesh(new THREE.SphereGeometry(.12,8,6),snow,0,-.27,.21,g)}
- else{mesh(new THREE.SphereGeometry(.3,14,12),body,0,0,0,g);for(const k of [-1,1])mesh(new THREE.SphereGeometry(.05,8,6),coal,k*.11,.07,.27,g);mesh(new THREE.ConeGeometry(.05,.24,8),new THREE.MeshLambertMaterial({color:0xff8a2a}),0,-.03,.38,g).rotation.x=Math.PI/2;
-  mesh(new THREE.TorusGeometry(.19,.05,8,16),new THREE.MeshLambertMaterial({color:0xc0392b}),0,-.27,0,g).rotation.x=Math.PI/2}
+ if(i===0)lantern(mesh(torsoGeo,body,0,0,0,g),GCOL[col][1]);
+ else if(i<3){const k=i===1?-1:1;golemArm(g,body,k,new V(-k*.05,.14,-.03),new V(k*.03,-.16,.07))}
+ else{mesh(headGeo,body,0,0,0,g);for(const k of [-1,1])mesh(new THREE.SphereGeometry(.04,8,6),coal,k*.1,.05,.235,g);mesh(new THREE.ConeGeometry(.045,.22,8),new THREE.MeshLambertMaterial({color:0xff8a2a}),0,-.03,.34,g).rotation.x=Math.PI/2;
+  mesh(new THREE.TorusGeometry(.17,.045,8,16),new THREE.MeshLambertMaterial({color:0xc0392b}),0,-.21,0,g).rotation.x=Math.PI/2}
  return g}
 const wsh=frame(15,21,1.8,1.3,1.75),wsc=screen(1.8,1.3,540,390);wsc.m.position.y=1.75;wsh.add(wsc.m);
 const stand2=new THREE.Group();stand2.position.set(-1.5,0,.7);wsh.add(stand2);mesh(new THREE.CylinderGeometry(.6,.7,.3,16),lm(0xbfd4e8),0,.15,0,stand2);
-const building=new THREE.Group();building.position.y=.54;stand2.add(building);
+const building=new THREE.Group();building.position.y=.3;stand2.add(building);
 const bench=new THREE.Group();bench.position.set(1.55,0,.7);wsh.add(bench);mesh(new THREE.BoxGeometry(1.5,.08,.9),lm(0x8a6238),0,.66,0,bench);for(const x of [-.65,.65])for(const z of [-.35,.35])mesh(new THREE.BoxGeometry(.08,.66,.08),lm(0x4a5058),x,.33,z,bench);
 const tray=new THREE.Group();bench.add(tray);
 const statueRow=new THREE.Group();statueRow.position.z=-1.4;wsh.add(statueRow);
 let trayList=[];const carried=[null,null],gripW=[false,false];
 function paintWorkshop(){const g=wsc.g;g.fillStyle='#10243a';g.fillRect(0,0,540,390);g.textAlign='center';g.textBaseline='middle';
  g.fillStyle='#dff4ff';g.font='bold 34px Georgia';g.fillText('SNOW GOLEM WORKSHOP',270,36,520);g.font='26px sans-serif';
- g.fillText(`Spare kits: ${save.kits}`,270,88);g.fillText(save.placed.length?`Pieces on: ${save.placed.length} of 6`:save.kits?'Press BUILD to start':'Pop golems to get more kits',270,126);
+ g.fillText(`Spare kits: ${save.kits}`,270,88);g.fillText(save.placed.length?`Pieces on: ${save.placed.length} of ${PIECES}`:save.kits?'Press BUILD to start':'Pop golems to get more kits',270,126);
  g.fillText(`Golems built: ${save.built|0}`,270,164);g.fillStyle='#'+GCOL[save.gcol][1].toString(16).padStart(6,'0');g.fillText('Color: '+GCOL[save.gcol][0],270,202);wsc.t.needsUpdate=true;
  for(const G of [building,tray,statueRow])while(G.children.length)G.remove(G.children[0]);
  for(const i of save.placed){const m=snowPiece(i,save.gcol);m.position.set(...PIECE_AT[i]);building.add(m)}
- trayList=[];if(save.placed.length||save.kits)for(let i=0;i<6;i++){if(save.placed.includes(i)||carried.some(c=>c&&c.i===i))continue;const m=snowPiece(i,save.gcol);m.scale.setScalar(.65);m.position.set((i%3-1)*.48,.9,i<3?-.2:.22);tray.add(m);trayList.push({i,m})}
- save.statues.forEach((col,n)=>{const d=new THREE.Group();d.position.x=(n-2.5)*.95;for(let i=0;i<6;i++){const m=snowPiece(i,col%GCOL.length);m.position.set(...PIECE_AT[i]);d.add(m)}d.position.y=.26;statueRow.add(d)})}
+ trayList=[];if(save.placed.length||save.kits)for(let i=0;i<PIECES;i++){if(save.placed.includes(i)||carried.some(c=>c&&c.i===i))continue;const m=snowPiece(i,save.gcol);m.scale.setScalar(.65);m.position.set((i%2-.5)*.6,.9,i<2?-.2:.22);tray.add(m);trayList.push({i,m})}
+ save.statues.forEach((col,n)=>{const d=new THREE.Group();d.position.x=(n-2.5)*.95;for(let i=0;i<PIECES;i++){const m=snowPiece(i,col%GCOL.length);m.position.set(...PIECE_AT[i]);d.add(m)}statueRow.add(d)})}
 function placePiece(i){if(save.placed.includes(i))return;if(!save.placed.length){if(!save.kits)return say('No kits left. Pop golems in Be the Monster to get more.',3);save.kits--}
  save.placed.push(i);popSound();
- if(save.placed.length===6){save.placed=[];save.built=(save.built|0)+1;save.statues.push(save.gcol);if(save.statues.length>6)save.statues.shift();save.sparks+=20;hud();chime();say('You built a snow golem! +20 sparks.',3)}
+ if(save.placed.length===PIECES){save.placed=[];save.built=(save.built|0)+1;save.statues.push(save.gcol);if(save.statues.length>6)save.statues.shift();save.sparks+=20;hud();chime();say('You built a snow golem! +20 sparks.',3)}
  persist();paintWorkshop()}
-const bb=button3(wsc.m,-.4,-.45,.7,()=>{const i=[0,1,2,3,4,5].find(k=>!save.placed.includes(k)&&!carried.some(c=>c&&c.i===k));if(i!==undefined)placePiece(i)});face(bb,'BUILD',true);
+const bb=button3(wsc.m,-.4,-.45,.7,()=>{const i=PIECE_AT.map((_,k)=>k).find(k=>!save.placed.includes(k)&&!carried.some(c=>c&&c.i===k));if(i!==undefined)placePiece(i)});face(bb,'BUILD',true);
 const cb=button3(wsc.m,.4,-.45,.7,()=>{save.gcol=(save.gcol+1)%GCOL.length;persist();paintWorkshop()});face(cb,'COLOR',true);
 paintWorkshop();
 // in VR: hold a grip to pick a piece off the table, carry it to the round stand and let go
@@ -1159,6 +1194,112 @@ function workshopStep(){if(save.kits!==lastKits){lastKits=save.kits;paintWorksho
   if(c){c.m.position.copy(at);if(!down){const to=stand2.getWorldPosition(new V()),ok=Math.hypot(at.x-to.x,at.z-to.z)<.9;S.remove(c.m);carried[n]=null;if(ok)placePiece(c.i);paintWorkshop()}}
   else if(down&&!gripW[n]){const t=trayList.find(t=>t.m.getWorldPosition(new V()).distanceTo(at)<.3);if(t){const m=snowPiece(t.i,save.gcol);S.add(m);m.position.copy(at);carried[n]={i:t.i,m};buzz(h);paintWorkshop()}}
   gripW[n]=down})}
-let prev=0;R.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-prev)/1000||0);prev=ms;standStep(dt);winterStep(dt);partyStep(dt);ownerStep(dt);if(padBox.style)padBox.style.display=playing&&!voting&&!R.xr.isPresenting?'grid':'none';soundStep(dt);if(playing&&dt>0){step(dt,ms/1000);specStep(dt);caveStep(dt);workshopStep()}else{rig.position.set(P.x,P.y+1.2,P.z);mon.position.copy(mpos)}R.render(S,cam)});
+// mining: crystals grow in veins that you break with a pickaxe (the first Hollow keeps its floating crystals)
+const shineMat=c=>new THREE.MeshPhongMaterial({color:c,emissive:0x1b6f99,flatShading:true,shininess:90});
+const mineG=new THREE.Group();mineG.visible=false;S.add(mineG);
+const MINE=[-200,-9],mineOres=[[-206,-7],[-205,-13],[-201,-16],[-195,-14],[-193,-8],[-196,-4],[-202,-10],[-197,-11]].map(([x,z],i)=>{const m=mesh(new THREE.OctahedronGeometry(.4),new THREE.MeshBasicMaterial({visible:false}),x,0,z,mineG);m.userData.mine=true;m.userData.gold=i%3===1;return m});
+const ores=gems.concat(mineOres);
+const veins=ores.map(g=>{const v=new THREE.Group(),stack=new THREE.Group();v.add(stack);g.add(v);
+ const rock=mesh(new THREE.DodecahedronGeometry(.38),mat(0x3a3f4c),0,.06,0,v);rock.scale.set(1.2,.45,1.1);
+ [[0,.32,0,.23],[.04,.64,.02,.2],[-.03,.91,-.01,.16],[.27,.24,.08,.13],[-.26,.22,-.1,.12]].forEach((c,i)=>{const m=mesh(new THREE.DodecahedronGeometry(c[3]),g.userData.gold?new THREE.MeshPhongMaterial({color:[0xffc23a,0xffd86a,0xffe9a8][i%3],emissive:0x7a4a08,flatShading:true}):shineMat([0x55ddff,0x7fe8ff,0xb4f4ff][i%3]),c[0],c[1],c[2],stack);m.rotation.set(i,i*2,i*.7)});
+ g.userData={mine:g.userData.mine,gold:g.userData.gold,regrow:0,v,stack,hp:3,shake:0,y:g.position.y,set:null};return g});
+const axe=new THREE.Group();
+{mesh(new THREE.CylinderGeometry(.025,.032,.68,8),mat(0x8a5a32),0,0,-.22,axe).rotation.x=Math.PI/2;
+ mesh(new THREE.BoxGeometry(.075,.11,.09),mat(0x55606e),0,0,-.55,axe);
+ for(const d of [1,-1]){const c=mesh(new THREE.ConeGeometry(.04,.27,6),mat(0x9aa8b8),0,d*.17,-.53,axe);c.rotation.x=d>0?.22:Math.PI-.22}}
+const axeTip=new V(0,-.29,-.5),shards=[],drops=[];let axeT=0,struck=true,mineCool=0,lastTip=null;
+function shardBurst(at,n){for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.TetrahedronGeometry(.05+Math.random()*.07),shineMat(0x7fe8ff));m.position.copy(at);S.add(m);shards.push({m,t:.9,v:new V((Math.random()-.5)*4,1+Math.random()*3,(Math.random()-.5)*4)})}}
+const veinMid=g=>g.position.clone().add(new V(0,.55,0));
+function strike(g){const u=g.userData;if(!g.visible||u.hp<=0)return;u.hp--;u.shake=.25;makeNoise(.5);shardBurst(veinMid(g),u.hp?6:22);
+ thump(.2,3200,.08,'bandpass');note(.09,1500-u.hp*220,900,.12,'square');
+ if(u.hp)return say('Clink! '+u.hp+' more '+(u.hp>1?'hits':'hit')+'.',1.2);
+ g.visible=false;thump(.25,900,.3);const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.2),shineMat(0x7fe8ff));m.position.copy(veinMid(g));S.add(m);drops.push({m,g,t:0,v:new V((Math.random()-.5)*1.5,2.5,(Math.random()-.5)*1.5)});say('The vein shattered. Grab the chunk!',1.8)}
+const canMine=()=>playing&&!classic&&!beast&&!npc&&!voting&&!scare&&!spec&&P.x<150;
+function mineSwing(){if(!canMine()||R.xr.isPresenting||axeT>0)return;axeT=.36;struck=false}
+function aimed(){const off=headOff(),at=new V(P.x+off.x,P.y+.8,P.z+off.z),f=fwd();let best=null,bd=2.6;
+ for(const g of ores){if(!g.visible||(g.userData.mine&&P.x>-150))continue;const to=veinMid(g).sub(at),flat=Math.hypot(to.x,to.z);if(Math.abs(to.y)<2&&flat<bd&&(flat<.8||(to.x*f.x+to.z*f.z)/(flat*Math.hypot(f.x,f.z))>.4)){best=g;bd=flat}}return best}
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)mineSwing()});
+{const b=document.createElement('button');b.textContent='MINE';b.style&&(b.style.cssText='height:52px;margin:0;padding:4px;font-weight:700;touch-action:none');b.onclick=()=>{b.blur();mineSwing()};const gap=padBox.children&&padBox.children[3];if(gap){padBox.replaceChild(b,gap)}}
+function mineStep(dt){const vr=R.xr.isPresenting,on=canMine();mineCool-=dt;
+ for(const g of mineOres){const u=g.userData;if(!g.visible&&!drops.some(d=>d.g===g)){u.regrow+=dt;if(u.regrow>20){g.visible=true;u.hp=3;u.regrow=0}}
+  u.shake=Math.max(0,u.shake-dt);u.stack.position.x=Math.sin(u.shake*90)*u.shake*.25;u.stack.scale.setScalar(1+.2*Math.max(1,u.hp))}
+ for(const g of gems){const u=g.userData;u.v.visible=!classic;g.material.visible=classic;
+  if(g.position.y!==u.set)u.y=g.position.y;
+  if(classic){g.position.y=u.y;u.set=u.y;continue}
+  let h=0;for(const b of boxes)if(g.position.x>b.x0&&g.position.x<b.x1&&g.position.z>b.z0&&g.position.z<b.z1&&b.h<=4.2&&b.h>h)h=b.h;
+  g.position.y=u.set=h;g.rotation.set(0,0,0);
+  if(g.visible&&u.hp<=0)u.hp=3;
+  u.shake=Math.max(0,u.shake-dt);u.stack.position.x=Math.sin(u.shake*90)*u.shake*.25;u.stack.scale.setScalar(.7+.1*Math.max(1,u.hp))}
+ // the pickaxe
+ const hand=vr?hands.find(h=>h.side==='right'&&h.c.visible):null,busy=hand&&(hand.held||carried[hands.indexOf(hand)]);
+ const show=on&&(vr?!!hand&&!busy:true);axe.visible=show;
+ if(vr){if(axe.parent!==rig)rig.add(axe);
+  if(!show){lastTip=null}else{axe.position.copy(hand.m.position);axe.quaternion.copy(hand.c.quaternion);axe.updateWorldMatrix(true,false);
+   const tip=axe.localToWorld(axeTip.clone()),rel=tip.clone().sub(P),speed=lastTip&&dt?rel.distanceTo(lastTip)/dt:0;lastTip=rel;
+   if(speed>1.4&&mineCool<=0)for(const g of ores)if(g.visible&&veinMid(g).distanceTo(tip)<.6){mineCool=.4;strike(g);buzz(hand);break}}}
+ else{if(axe.parent!==cam)cam.add(axe);axeT=Math.max(0,axeT-dt);const k=axeT>0?Math.sin((1-axeT/.36)*Math.PI):0;
+  axe.position.set(.36-k*.2,-.3,-.55-k*.15);axe.rotation.set(.75-k*1.35,.15,0);
+  if(!struck&&axeT<.18){struck=true;const g=aimed();if(g)strike(g);else{thump(.04,700,.1);say('Get closer to a crystal vein.',1.5)}}}
+ for(let i=shards.length-1;i>=0;i--){const q=shards[i];q.t-=dt;q.v.y-=10*dt;q.m.position.addScaledVector(q.v,dt);q.m.rotation.x+=dt*9;q.m.rotation.z+=dt*7;if(q.t<=0){S.remove(q.m);shards.splice(i,1)}}
+ const off=headOff(),body=new V(P.x+off.x,P.y+.8,P.z+off.z);
+ for(let i=drops.length-1;i>=0;i--){const d=drops[i],p=d.m.position;d.t+=dt;
+  if(classic||beast||npc||voting||d.g.visible){S.remove(d.m);drops.splice(i,1);continue}
+  d.v.y-=10*dt;p.addScaledVector(d.v,dt);const floor=d.g.position.y+.18;if(p.y<floor){p.y=floor;d.v.set(0,0,0)}d.m.rotation.y+=dt*2;
+  const near=Math.hypot(p.x-body.x,p.z-body.z)<2.6&&Math.abs(p.y-body.y)<2||(vr&&hands.some(h=>h.c.visible&&h.m.getWorldPosition(new V()).distanceTo(p)<.6));
+  if(d.t>.6&&near){S.remove(d.m);drops.splice(i,1);carry++;say('Crystal. Take it to the Melter.');hud()}}}
+// ---- The Crystal Mine: a second cave, full of veins that grow back
+const mineMouth={x:-23,z:-3.5};
+{const lam=c=>new THREE.MeshLambertMaterial({color:c}),rock=new THREE.DodecahedronGeometry(1),o=new THREE.Object3D();let n=23;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;
+const rocks=(list,color,parent)=>{const im=new THREE.InstancedMesh(rock,lam(color),list.length);list.forEach(([x,y,z,k],i)=>{o.position.set(x,y,z);o.scale.setScalar(k);o.rotation.set(rnd()*3,rnd()*3,0);o.updateMatrix();im.setMatrixAt(i,o.matrix)});parent.add(im)};
+const label=(t,w,color,parent,x,y,z,ry=0)=>{const sc=screen(w,w*.2,640,128),g=sc.g;g.font='bold 80px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(t,320,66,620);sc.t.needsUpdate=true;sc.m.material.transparent=true;sc.m.position.set(x,y,z);sc.m.rotation.y=ry;parent.add(sc.m)};
+const mouth=new THREE.Group();mouth.position.set(mineMouth.x,0,mineMouth.z);mouth.rotation.y=Math.atan2(-mineMouth.x,14-mineMouth.z);winter.add(mouth);
+const arch=[];for(let i=0;i<=12;i++){const a=Math.PI*i/12;arch.push([Math.cos(a)*1.7,Math.sin(a)*2.2+.2,-.3,.62],[Math.cos(a)*1.9,Math.sin(a)*2.4+.2,-1.1,.8])}rocks(arch,0x4c4652,mouth);
+mesh(new THREE.CircleGeometry(1.5,20),new THREE.MeshBasicMaterial({color:0x020204,fog:false}),0,.9,-.55,mouth).scale.y=1.4;
+for(const k of [-1,1]){mesh(new THREE.BoxGeometry(.2,2.3,.2),lam(0x7a5230),k*1.15,1.15,.15,mouth);mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:k<0?0x66e0ff:0xffc23a}),k*1.55,.35,.3,mouth).scale.y=1.8}
+mesh(new THREE.BoxGeometry(2.8,.22,.24),lam(0x7a5230),0,2.35,.15,mouth);
+label('CRYSTAL MINE',2.6,'#9fe0ff',mouth,0,3.3,0);
+mesh(new THREE.BoxGeometry(30,9,30),new THREE.MeshBasicMaterial({color:0x030305,side:THREE.BackSide,fog:false}),MINE[0],4.3,MINE[1],mineG);
+mesh(new THREE.CircleGeometry(11,32),lam(0x4a3c34),MINE[0],.01,MINE[1],mineG).rotation.x=-Math.PI/2;
+const walls=[];for(let i=0;i<72;i++){const a=i/72*Math.PI*2;for(const y of [.6,2,3.4,4.6])walls.push([MINE[0]+Math.sin(a)*(10.8+rnd()*.5),y,MINE[1]+Math.cos(a)*(10.8+rnd()*.5),.8+rnd()*.4])}
+for(let x=-10;x<=10;x+=1.7)for(let z=-10;z<=10;z+=1.7)if(Math.hypot(x,z)<10.5)walls.push([MINE[0]+x,6+rnd()*.4,MINE[1]+z,1.2]);rocks(walls,0x4a4048,mineG);
+// timber frames and a short cart track
+for(const z of [-5,-12]){for(const k of [-1,1])mesh(new THREE.BoxGeometry(.25,3.6,.25),lam(0x6a4424),MINE[0]+k*3,1.8,z,mineG);mesh(new THREE.BoxGeometry(6.6,.28,.3),lam(0x6a4424),MINE[0],3.65,z,mineG)}
+for(let z=-1;z>=-15;z-=.6)mesh(new THREE.BoxGeometry(1.1,.04,.16),lam(0x5a3c22),MINE[0],.04,z,mineG);
+for(const k of [-.38,.38])mesh(new THREE.BoxGeometry(.07,.07,14.5),lam(0x7a808c),MINE[0]+k,.09,-8,mineG);
+// the way out
+for(const k of [-.9,.9])mesh(new THREE.BoxGeometry(.2,2.7,.3),lam(0x7a5230),MINE[0]+k,1.35,.9,mineG);mesh(new THREE.BoxGeometry(2.2,.22,.3),lam(0x7a5230),MINE[0],2.7,.9,mineG);
+mesh(new THREE.PlaneGeometry(1.6,2.55),new THREE.MeshBasicMaterial({color:0x6f8fd0}),MINE[0],1.3,1,mineG).rotation.y=Math.PI;
+label('WAY OUT',1.6,'#ffe9b0',mineG,MINE[0],3.1,.8,Math.PI)}
+// your golem lantern lights the dark
+const mineLamp=new THREE.PointLight(0xffd9a0,1.1,11,1.4);mineG.add(mineLamp);
+let inMine=false,mineWait=0;
+function mineCaveStep(dt){const off=headOff(),x=P.x+off.x,z=P.z+off.z,free=playing&&!beast&&!npc&&!voting&&!scare&&!spec&&!classic;mineWait-=dt;
+ const now=x<-150;if(now!==inMine){inMine=now;mineG.visible=now;dim(now?.3:1)}
+ if(now){grace=Math.max(grace,3);mineLamp.position.set(x,P.y+2,z)}
+ if(!free||mineWait>0||P.y>1.5)return;
+ if(now){if(z>-.3&&Math.abs(x-MINE[0])<1.2){const bx=mineMouth.x+1.6,bz=mineMouth.z+.8;warp(bx,0,bz,Math.atan2(bx,bz-14));grace=Math.max(grace,4);mineWait=1.5;say('Back in the yard.',2)}}
+ else if(winterOn&&Math.hypot(x-mineMouth.x,z-mineMouth.z)<1.1){warp(MINE[0],0,-2,0);mineWait=1.5;grace=Math.max(grace,3);say('The Crystal Mine. Broken veins grow back.',4)}}
+// ---- the Melter's grinder: each crystal is pressed onto a spinning toothed drum
+let grindQ=0,grindT=0,tickT=0;
+const grinder=new THREE.Group();grinder.position.set(0,1.5,9.9);winter.add(grinder);
+const drum=new THREE.Group(),gears=[],sparks=[],sparkGeo=new THREE.BoxGeometry(.025,.16,.025),sparkMats=[0xffe23a,0xfff6c0,0xffa01e].map(c=>new THREE.MeshBasicMaterial({color:c}));
+{const lam=c=>new THREE.MeshLambertMaterial({color:c}),steel=lam(0x9aa4b4),dark=lam(0x4a505c);
+mesh(new THREE.BoxGeometry(1.6,.95,.08),lam(0x8a4a2c),0,.5,-.4,grinder);
+for(const k of [-.74,.74])mesh(new THREE.BoxGeometry(.12,.5,.5),dark,k,.22,0,grinder);
+drum.position.set(0,.27,.02);grinder.add(drum);mesh(new THREE.CylinderGeometry(.2,.2,1.3,14),dark,0,0,0,drum).rotation.z=Math.PI/2;
+for(let r=0;r<10;r++){const a=r*Math.PI/5;for(let i=0;i<7;i++){const t=mesh(new THREE.BoxGeometry(.1,.09,.07),steel,-.54+i*.18+(r%2)*.07,Math.cos(a)*.22,Math.sin(a)*.22,drum);t.rotation.x=a}}
+[[-.45,.68,.2],[-.13,.8,.13],[.4,.66,.17]].forEach(([x,y,r])=>{const w=new THREE.Group();w.position.set(x,y,-.33);grinder.add(w);mesh(new THREE.CylinderGeometry(r,r,.05,20),lam(0xc07a3c),0,0,0,w).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(r*.3,r*.3,.08,10),dark,0,0,0,w).rotation.x=Math.PI/2;
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,t=mesh(new THREE.BoxGeometry(r*.3,r*.22,.05),lam(0xc07a3c),Math.cos(a)*r*1.08,Math.sin(a)*r*1.08,0,w);t.rotation.z=a}gears.push({w,k:(gears.length%2?-1:1)*.2/r})})}
+const ground2=mesh(new THREE.DodecahedronGeometry(.22),shineMat(0x7fe8ff),0,1,.05,grinder);ground2.visible=false;
+function grindStep(dt){const busy=grindT>0;
+ if(!busy&&grindQ>0){grindQ--;grindT=1.2;ground2.visible=true}
+ const spin=grindT>0?11:.6;drum.rotation.x+=spin*dt;for(const g of gears)g.w.rotation.z+=spin*g.k*dt;
+ if(grindT>0){grindT-=dt;const t=1.2-grindT,cut=Math.max(0,(t-.25)/.95);
+  ground2.position.set(cut?(Math.random()-.5)*.04:0,t<.25?1.1-t*2.4:.5-cut*.12,.05);ground2.scale.setScalar(Math.max(.05,1-cut*.95));ground2.rotation.y+=dt*3;
+  if(t>.25){tickT-=dt;if(tickT<=0){tickT=.07;thump(.1,2500+Math.random()*1500,.08,'bandpass');note(.03,140,90,.07,'sawtooth')}
+    for(let i=0;i<2;i++){const m=new THREE.Mesh(sparkGeo,sparkMats[Math.random()*3|0]);m.position.set((Math.random()-.5)*.2,.45,.2);grinder.add(m);sparks.push({m,t:.55,v:new V((Math.random()-.5)*2.4,.4+Math.random()*1.6,.4+Math.random()*1.2)})}}
+  if(grindT<=0){ground2.visible=false;note(.06,660,1320,.18)}}
+ for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.t-=dt;q.v.y-=9*dt;q.m.position.addScaledVector(q.v,dt);q.m.quaternion.setFromUnitVectors(UP,q.v.clone().normalize());if(q.t<=0){grinder.remove(q.m);sparks.splice(i,1)}}}
+let prev=0;R.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-prev)/1000||0);prev=ms;standStep(dt);winterStep(dt);partyStep(dt);ownerStep(dt);if(padBox.style)padBox.style.display=playing&&!voting&&!R.xr.isPresenting?'grid':'none';soundStep(dt);if(playing&&dt>0){step(dt,ms/1000);specStep(dt);caveStep(dt);workshopStep();mineStep(dt);mineCaveStep(dt);grindStep(dt)}else{rig.position.set(P.x,P.y+1.2,P.z);mon.position.copy(mpos)}R.render(S,cam)});
 addEventListener('resize',()=>{if(R.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 </script></body></html>
