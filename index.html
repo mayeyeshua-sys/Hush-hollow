@@ -89,7 +89,7 @@ function say(t,s=2.5){$('msg').textContent=t;msgT=s}
 function hud(){const sk=SKINS.find(k=>k[2]===save.skin&&level()>=k[0])||SKINS.filter(k=>level()>=k[0]).pop();arms.forEach(a=>a.children[1].material.color.setHex(sk[1]));if(typeof hands!=='undefined')hands.forEach(h=>h.m.material.color.setHex(sk[1]));
 $('stats').innerHTML=`Carrying: <b>${carry}</b><br>Sparks: <b>${save.sparks}</b><br>Level ${level()} (${save.xp%30}/30 XP)<br>Arms: ${sk[2]}`}
 $('buy').onclick=e=>{e.target.blur();buyXP()};
-function makeNoise(n){noise=Math.max(noise,n);if(mpos.distanceTo(P)<n*30)target.copy(P)}
+function makeNoise(n){noise=Math.max(noise,n);if(mpos.distanceTo(P)<n*30)hearNoise(P,n)}
 function fwd(){const d=new V();cam.getWorldDirection(d);d.y=0;return d.normalize()}
 function push(i){if(beast||!playing||cool>0)return;arms[i].userData.t=.3;if(!ground&&wall<=0)return;cool=.14;
 const k=(i!==last?1:.55)*(quiet?.45:1);last=i;const f=fwd();
@@ -125,7 +125,7 @@ addEventListener('pointerup',e=>{if(drag&&drag.id===e.pointerId)drag=null});
 addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;cam.rotation.y-=(e.clientX-drag.x)*.006;cam.rotation.x=Math.max(-1.3,Math.min(1.3,cam.rotation.x-(e.clientY-drag.y)*.005));drag.x=e.clientX;drag.y=e.clientY});
 $('tl').onpointerdown=()=>push(0);$('tr').onpointerdown=()=>push(1);
 let tq=false;$('tq').onpointerdown=()=>tq=true;['pointerup','pointercancel','pointerleave'].forEach(n=>$('tq').addEventListener(n,()=>tq=false));
-$('go').onclick=()=>{$('start').style.display='none';$('go').blur();playing=true;grace=4};
+$('go').onclick=()=>{$('start').style.display='none';$('go').blur();playing=true;grace=4;showScreen(false)};
 
 // VR: plant a hand on a surface and push yourself along
 const REACH=1.7,UP=new V(0,1,0);let yaw=0,snapped=false,hist=[],wasHeld=false;
@@ -331,8 +331,66 @@ for(const k of [-1,1]){const arm=new THREE.Group();arm.position.set(k*.42,2.5,-.
 // the bell at its throat
 mesh(new THREE.CylinderGeometry(.07,.16,.2,10,1,true),brass,0,2.24,.6,mon);mesh(new THREE.SphereGeometry(.05,8,6),brass,0,2.12,.6,mon);rod(mon,v(0,2.34,.6),v(0,2.88,.12),.012,.012,brass)}
 
+// ---- smarter movement and brains for the monsters and the computer golems
+function steer(p,dx,dz,speed,dt,st){
+ if(!speed||(!dx&&!dz)){move(p,new V(0,-4,0),dt,new V());return false}
+ const a=Math.atan2(dx,dz),clear=b=>![.6,1.3].some(d=>hit(p.x+Math.sin(b)*d,p.y+.05,p.z+Math.cos(b)*d));
+ st.side=st.side||(Math.random()<.5?1:-1);let go=clear(a)?a:null;
+ for(const k of [st.side,-st.side]){if(go!==null)break;for(const t of [.5,1,1.5,2,2.5])if(clear(a+k*t)){go=a+k*t;st.side=k;break}}
+ if(go===null)go=a;
+ const m=move(p,new V(Math.sin(go)*speed,-4,Math.cos(go)*speed),dt,new V());
+ if(m.w){p.y=Math.min(p.y+8*dt,3);st.stuck=(st.stuck||0)+dt;if(st.stuck>.8){st.side*=-1;st.stuck=0;return true}}else st.stuck=0;
+ return false}
+// the Listener: hears, pauses, goes to look, searches around, and gives up so you get a break
+const ears={mode:'wander',t:0,cool:0,spot:new V(0,0,-20),look:new V()};
+const audible=()=>talk>0||noise>.15;
+let friend=0; // seconds the Listener stays your friend (the Lullaby Box)
+function giveUp(cool){const off=headOff();ears.mode='look';ears.t=4;ears.after=cool;ears.away=Math.atan2(mpos.x-P.x-off.x,mpos.z-P.z-off.z);say('The Listener lost you.',1.5)}
+function roam(){for(let i=0;i<30;i++){const v=new V((Math.random()-.5)*44,0,(Math.random()-.5)*44);if(!hit(v.x,0,v.z)&&v.distanceTo(P)>12&&Math.hypot(v.x,v.z-14)>9)return v}return new V(0,0,-20)}
+function calm(sec){ears.mode='wander';ears.t=0;ears.cool=sec;ears.spot.copy(roam())}
+function hearNoise(at,loud){if(friend>0)return;if(ears.cool>0&&loud<.9)return;target.copy(at);
+ if(ears.mode==='wander'||ears.mode==='search'||ears.mode==='look'){const close=mpos.distanceTo(at)<6;ears.mode='alert';ears.t=close?.5:1.1;
+  if(playing&&!sandbox&&grace<0){say('The Listener heard something...',1.5);note(.07,880,660,.25,'triangle')}}}
+function listenerStep(dt){const e=ears;e.t-=dt;e.cool-=dt;let to=null,speed=0;
+ if(friend>0){const o=headOff(),dx=P.x+o.x-mpos.x,dz=P.z+o.z-mpos.z,far=Math.hypot(dx,dz)>3.2;e.face=Math.atan2(dx,dz);steer(mpos,far?dx:0,far?dz:0,far?3.4:0,dt,e);target.copy(mpos);return}
+ if(e.mode==='alert'){if(e.t<=0){e.mode='go';e.t=16}}
+ else if(e.mode==='go'){to=target;speed=mpos.distanceTo(target)<7?3.7:3;const o=headOff(),near=!audible()&&Math.hypot(P.x+o.x-mpos.x,P.z+o.z-mpos.z)<3.4;if(near||Math.hypot(to.x-mpos.x,to.z-mpos.z)<1){e.mode='search';e.t=4;e.look.copy(target)}else if(e.t<=0)giveUp(6)}
+ else if(e.mode==='search'){to=e.look;speed=1.6;if(Math.hypot(to.x-mpos.x,to.z-mpos.z)<.8)e.look.set(target.x+(Math.random()-.5)*7,0,target.z+(Math.random()-.5)*7);if(e.t<=0)giveUp(4)}
+ else if(e.mode==='look'){e.face=e.away+[0,1.4,-1.4,.6][Math.min(3,Math.max(0,Math.floor(4-e.t)))];if(e.t<=0)calm(e.after)}
+ else{to=e.spot;speed=1.8;if(Math.hypot(to.x-mpos.x,to.z-mpos.z)<1.2||e.t<=-12){e.spot.copy(roam());e.t=0}target.copy(e.spot)}
+ if(e.mode==='alert')e.face=Math.atan2(target.x-mpos.x,target.z-mpos.z);
+ let dx=to?to.x-mpos.x:0,dz=to?to.z-mpos.z:0;
+ if(to){const o=headOff(),ax=mpos.x-P.x-o.x,az=mpos.z-P.z-o.z,d=Math.hypot(ax,az);
+  // it drifts past a silent golem instead of walking into it
+  if(!audible()&&d<3.5&&d>0){const l=Math.hypot(dx,dz)||1,k=(3.5-d);dx=dx/l+ax/d*k*1.6;dz=dz/l+az/d*k*1.6}
+  if(dx||dz)e.face=Math.atan2(dx,dz)}
+ if(to){if(steer(mpos,dx,dz,speed,dt,e)){if(e.mode==='search')e.look.copy(roam());else if(e.mode==='wander')e.spot.copy(roam())}}else steer(mpos,0,0,0,dt,e)}
+// computer golems: pick the best way out instead of backing into corners, and tire a little
+function escape(q,mx,mz,dt){q.think=(q.think||0)-dt;
+ if(q.think<=0||q.head===undefined){q.think=.35;let best=-1e9;
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,sx=Math.sin(a),sz=Math.cos(a);let sc=0;
+   if(hit(q.p.x+sx*1.1,q.p.y+.05,q.p.z+sz*1.1))sc-=100;if(hit(q.p.x+sx*2.8,q.p.y+.05,q.p.z+sz*2.8))sc-=6;
+   const ex=q.p.x+sx*3,ez=q.p.z+sz*3;sc+=Math.hypot(ex-mx,ez-mz)*1.5+(inCover(ex,ez)?2:0);
+   for(const o of prey)if(o!==q&&!o.caught&&Math.hypot(ex-o.p.x,ez-o.p.z)<4)sc-=2;
+   if(q.head!==undefined)sc+=Math.cos(a-q.head)*1.5;if(sc>best){best=sc;q.pickA=a}}
+  q.head=q.pickA}
+ return new V(Math.sin(q.head),0,Math.cos(q.head))}
+const tired=(q,dt)=>{q.run=(q.run||0)+dt;if(q.run>7)q.run=0;return q.run>4.5?2.4:3.4};
+// where to run and hide: a cover far from the monster
+function hideFrom(mx,mz){let best=null,bd=0;for(const c of covers){const d=Math.hypot(c.x-mx,c.z-mz)+Math.random()*6;if(d>bd){bd=d;best=c}}return best?new V(best.x,0,best.z):spot()}
+// the computer monster: sticks with one target for a while, then lets it go
+const brain={who:null,t:0,ban:null,banT:0,pause:0,last:null,lead:new V()};
+const meTag=new V();
+function resetBrain(){brain.who=brain.ban=brain.last=null;brain.t=brain.banT=brain.pause=0}
+function chooseTarget(seen,dt){const b=brain;b.t-=dt;b.banT-=dt;if(b.banT<=0)b.ban=null;
+ if(b.who&&(!seen.includes(b.who)||mpos.distanceTo(b.who)>15)){b.who=null}
+ if(b.who&&b.t<=0){b.ban=b.who;b.banT=5;b.who=null}
+ if(!b.who){let bd=12;for(const q of seen){const d=mpos.distanceTo(q);if(q!==b.ban&&d<bd){bd=d;b.who=q}}if(b.who){b.t=7;b.last=null}}
+ if(!b.who)return null;
+ b.lead.copy(b.who);if(b.last&&dt){const v=b.who.clone().sub(b.last).multiplyScalar(1/dt);if(v.length()<8)b.lead.addScaledVector(v,.35)}
+ b.last=b.who.clone();return b.lead}
 let stuck=0;
-function caught(){say('The Listener caught you. Carried crystals are lost.',3);gems.forEach(g=>g.visible=true);carry=0;const o=headOff();P.set(-o.x,0,14-o.z);vel.set(0,0,0);mpos.set(0,0,-20);target.copy(mpos);grace=4;hud()}
+function caught(){say('The Listener caught you. Carried crystals are lost.',3);gems.forEach(g=>g.visible=true);carry=0;const o=headOff();P.set(-o.x,0,14-o.z);vel.set(0,0,0);mpos.set(0,0,-20);target.copy(mpos);grace=4;calm(8);hud()}
 // moving with controller buttons, the left stick, or the on-screen arrows
 const pad={f:0,b:0,l:0,r:0,j:0};let jumpWas=false;
 function walkInput(){let x=0,z=pad.f-pad.b,jump=!!pad.j,soft=false;
@@ -419,13 +477,11 @@ climb(P,vel,dt,off);const c=move(P,vel,dt,off);if(c.w)wall=.6;ground=c.g;
 if(ground&&!held){const f=Math.exp(-5*dt);vel.x*=f;vel.z*=f}
 for(const g of gems){if(classic)g.rotation.y+=dt;if(classic&&g.visible&&g.position.distanceTo(new V(P.x+off.x,P.y+.8,P.z+off.z))<1.4)take(g)}
 if(carry&&Math.hypot(P.x+off.x,P.z+off.z-10)<2.2){grindQ+=carry;save.sparks+=carry*10;say('+'+carry*10+' sparks');carry=0;persist();hud();makeNoise(.8);if(gems.every(g=>!g.visible))gems.forEach(g=>g.visible=true)}
-if(grace<0){const to=target.clone().sub(mpos);to.y=0;const dist=to.length();
-if(dist<1)target.set((Math.random()-.5)*44,0,(Math.random()-.5)*44);
-else{to.multiplyScalar((noise>.2?4.2:2.2)/dist);to.y=-4;const m=move(mpos,to,dt,new V());if(m.w){mpos.y=Math.min(mpos.y+8*dt,3);stuck+=dt;if(stuck>.8){target.set(mpos.x+(Math.random()-.5)*16,0,mpos.z+(Math.random()-.5)*16);stuck=0}}else stuck=0}
+if(grace<0){listenerStep(dt);
 const d=Math.hypot(mpos.x-P.x-off.x,mpos.z-P.z-off.z);
 const hidden=inCover(P.x+off.x,P.z+off.z)&&Math.hypot(vel.x,vel.z)<.6&&talk<=0;
-if(spec){}else if(hidden){if(msgT<=0)say('Hidden. Stay still.',.5)}else if(d<1.2&&Math.abs(mpos.y-P.y)<1.6){if(classic)caught();else if(!god)startScare()}else if(d<7&&msgT<=0)say('It is close. Be still.',.5)}
-mon.rotation.y=Math.atan2(P.x+off.x-mpos.x,P.z+off.z-mpos.z);
+if(spec){}else if(hidden){if(msgT<=0)say('Hidden. Stay still.',.5)}else if(d<1.2&&Math.abs(mpos.y-P.y)<1.6&&audible()&&friend<=0){if(classic)caught();else if(!god)startScare()}else if(d<7&&msgT<=0&&friend<=0)say('It is close. Be still.',.5)}
+if(ears.face!==undefined){const turn=Math.atan2(Math.sin(ears.face-mon.rotation.y),Math.cos(ears.face-mon.rotation.y));mon.rotation.y+=turn*Math.min(1,dt*5)}
 mon.position.copy(mpos);walk(dt);
 if(vr)rig.position.copy(P);else{rig.position.set(P.x,P.y+1.2,P.z)}
 lamp.position.set(P.x+off.x,P.y+1.6,P.z+off.z);
@@ -453,7 +509,7 @@ vrClaws.forEach(c=>c.visible=m);hands.forEach(h=>{h.m.visible=h.arm.visible=fals
 $('tl').textContent=m?'WALK':'LEFT';$('tr').textContent=m?'ECHO':'RIGHT';$('tq').style.visibility=m?'hidden':'';
 carry=0;fx=0;dim(1);bush.visible=false;npc=false;turn=0;npcModels.forEach(g=>g&&(g.visible=false));$('msg').textContent='';msgT=0;if(m){hud();openVote()}else{closeVote();setMap(-1);startGolem()}}
 function startGolem(){P.set(0,0,14);vel.set(0,0,0);carry=0;mon.visible=true;gems.forEach(g=>g.visible=true);arms.forEach(a=>a.visible=!R.xr.isPresenting);mpos.set(0,0,-20);target.copy(mpos);was.copy(mpos);grace=6;hud()}
-const begin=()=>{$('start').style.display='none';playing=true;grace=6};
+const begin=()=>{$('start').style.display='none';playing=true;grace=6;showScreen(false)};
 // map vote before each monster round
 // one map outdoors and two inside buildings; covers are places you can hide in
 const stoneMap=S.children.find(m=>m.isMesh&&!m.isInstancedMesh&&m.geometry.type==='BoxGeometry').material.map;
@@ -559,9 +615,8 @@ const x=P.x+off.x,z=P.z+off.z;echoCool-=dt;echoShow-=dt;
 if(over>0){if(!dolls.length||over>2)over-=dt;if(over<=0)nextTurn()}else{left-=dt;
 for(const q of prey){if(q.caught)continue;const away=new V(q.p.x-x,0,q.p.z-z),d=away.length();q.rest-=dt;let speed=1.8,dir=q.to.clone().sub(q.p);dir.y=0;
 const fear=fx>0&&kind===1?(Math.hypot(vel.x,vel.z)<.6?1.4:8):fx>0&&kind===2?3:inCover(q.p.x,q.p.z)?4:8;
-if(d<fear){dir=away;speed=3.4;q.rest=3}else if(dir.length()<.8){speed=0;if(q.rest<=0){q.to.copy(spot());q.rest=4+Math.random()*5}}
-if(fx>0&&kind===2)speed*=.5;q.ice-=dt;if(q.ice>0)speed=0;dir.normalize().multiplyScalar(speed);dir.y=-4;const before=q.p.clone(),m=move(q.p,dir,dt,new V());
-if(m.w){q.to.copy(spot());const side=new V(-dir.z,-4,dir.x);move(q.p,side,dt,new V())}
+if(d<fear){dir=escape(q,x,z,dt);speed=tired(q,dt);q.rest=2;q.fled=true}else{q.run=Math.max(0,(q.run||0)-dt);if(q.fled){q.fled=false;q.to.copy(hideFrom(x,z))}if(dir.length()<.8){speed=0;if(q.rest<=0){q.to.copy(spot());q.rest=4+Math.random()*5}}}
+if(fx>0&&kind===2)speed*=.5;q.ice-=dt;if(q.ice>0)speed=0;const before=q.p.clone();if(steer(q.p,dir.x,dir.z,speed,dt,q))q.to.copy(spot());
 q.g.position.copy(q.p);if(speed){q.g.rotation.y=Math.atan2(q.p.x-before.x,q.p.z-before.z);q.g.position.y+=Math.abs(Math.sin(left*9))*.15}
 if(d<1.3&&Math.abs(q.p.y-P.y)<2.5){q.caught=true;q.g.visible=false;const n=prey.filter(k=>k.caught).length;say('Popped '+n+' of 3!',2);if(n===3){over=5;say('You popped them all! New round soon.',5)}}}
 if(left<=0&&!over){over=5;say('Time is up. The golems escaped.',5)}}
@@ -678,7 +733,7 @@ let iced=0,turn=0,npc=false,hunter=0,npcClock=10,npcFx=0,npcOver=0,npcLeft=120,n
 const WHO=['You','Blue','Green','Pink'],npcTarget=new V(),npcModels=[null,1,2,3,4].map(i=>{if(!i)return null;const g=model(i);g.visible=false;S.add(g);return g});
 function nextTurn(){endSpec();turn=(turn+1)%4;npc=false;beast=true;fx=0;dim(1);bush.visible=false;mon.visible=false;npcModels.forEach(g=>g&&(g.visible=false));arms.forEach(a=>a.visible=false);hands.forEach(h=>h.a=null);openVote()}
 let lost=false,lurk=0;
-function startNpc(n){endSpec();lost=false;lurk=0;beast=false;npc=true;hunter=Math.random()*5|0;npcLeft=120;npcOver=0;iced=0;prey.forEach(q=>q.ice=0);npcFx=0;npcClock=10;npcStuck=0;grace=8;noise=0;
+function startNpc(n){endSpec();resetBrain();lost=false;lurk=0;beast=false;npc=true;hunter=Math.random()*5|0;npcLeft=120;npcOver=0;iced=0;prey.forEach(q=>q.ice=0);npcFx=0;npcClock=10;npcStuck=0;grace=8;noise=0;
 P.set(0,0,14);vel.set(0,0,0);mpos.set(0,0,-20);was.copy(mpos);npcTarget.copy(spot());myClaws.forEach(c=>c.visible=false);gems.forEach(g=>g.visible=false);arms.forEach(a=>a.visible=!R.xr.isPresenting);
 mon.visible=hunter===0;mon.position.copy(mpos);npcModels.forEach((g,i)=>g&&(g.visible=i===hunter,g.position.copy(mpos)));
 prey.forEach((q,i)=>{q.caught=i===turn-1;q.g.visible=!q.caught;q.mark.visible=false;q.rest=0;q.p.set(i*5-5,0,12);q.to.copy(spot());q.g.position.copy(q.p)});
@@ -690,22 +745,22 @@ if(ground&&!held){const f=Math.exp(-5*dt);vel.x*=f;vel.z*=f}
 const me2=new V(P.x+off.x,P.y,P.z+off.z),hidden=!!spec||inCover(me2.x,me2.z)&&Math.hypot(vel.x,vel.z)<.6&&talk<=0;
 if(npcOver>0){npcOver-=dt;if(npcOver<=0)return nextTurn()}else{if(!lost)npcLeft-=dt;else lurk+=dt;
 for(const q of prey){if(q.caught)continue;q.rest-=dt;const away=new V(q.p.x-mpos.x,0,q.p.z-mpos.z),d=away.length();let dir=q.to.clone().sub(q.p),speed=1.8;dir.y=0;
-if(d<(inCover(q.p.x,q.p.z)?2.5:7)&&grace<0){dir=away;speed=3.2;q.rest=3}else if(dir.length()<.8){speed=0;if(q.rest<=0){q.to.copy(spot());q.rest=4+Math.random()*5}}
-q.ice-=dt;if(q.ice>0)speed=0;dir.normalize().multiplyScalar(speed);dir.y=-4;const m=move(q.p,dir,dt,new V());if(m.w)q.to.copy(spot());q.g.position.copy(q.p);if(speed)q.g.rotation.y=Math.atan2(dir.x,dir.z)}
+if(d<(inCover(q.p.x,q.p.z)?2.5:7)&&grace<0){dir=escape(q,mpos.x,mpos.z,dt);speed=tired(q,dt)-.2;q.rest=2;q.fled=true}else{q.run=Math.max(0,(q.run||0)-dt);if(q.fled){q.fled=false;q.to.copy(hideFrom(mpos.x,mpos.z))}if(dir.length()<.8){speed=0;if(q.rest<=0){q.to.copy(spot());q.rest=4+Math.random()*5}}}
+q.ice-=dt;if(q.ice>0)speed=0;if(steer(q.p,dir.x,dir.z,speed,dt,q))q.to.copy(spot());q.g.position.copy(q.p);if(speed)q.g.rotation.y=Math.atan2(dir.x,dir.z)}
 if(grace<0){npcClock-=dt;npcFx-=dt;if(npcFx<=0)dim(1);
 // what it can see or hear: anyone not tucked into a hiding spot
-const seen=prey.filter(q=>!q.caught&&!inCover(q.p.x,q.p.z)).map(q=>q.p);if(!hidden)seen.push(me2);
-let best=null,bd=12;for(const p of seen){const d=mpos.distanceTo(p);if(d<bd){bd=d;best=p}}if(!hidden&&mpos.distanceTo(me2)<noise*30)best=me2;
+const seen=prey.filter(q=>!q.caught&&!inCover(q.p.x,q.p.z)).map(q=>q.p);if(!hidden)seen.push(meTag.copy(me2));
+let bd=12;for(const p of seen)bd=Math.min(bd,mpos.distanceTo(p));
+let best=chooseTarget(seen,dt);if(!hidden&&mpos.distanceTo(me2)<noise*18)best=me2;
 if(npcClock<=0&&!lost){npcClock=12;npcFx=hunter===3?1:4;if(hunter===0&&seen.length){npcTarget.copy(seen[Math.random()*seen.length|0]);say('The Listener sends an Echo.',2)}if(hunter===1)say('Bramblejaw goes still...',2);if(hunter===2){dim(.18);say('The lights go out.',2)}if(hunter===3)say('Wings! The Hollow Moth darts.',2);if(hunter===4){for(const q of prey)if(mpos.distanceTo(q.p)<8)q.ice=2.5;if(!hidden&&mpos.distanceTo(me2)<8){iced=1.2;say('Rimeback froze you!',2)}else say('Rimeback breathes frost.',2)}}
 // after catching you it knows where every golem is, hiding or not
 let prowl=null;if(lost){npcFx=0;for(const q of prey)if(!q.caught&&(!prowl||mpos.distanceTo(q.p)<mpos.distanceTo(prowl.p)))prowl=q;if(prowl){best=prowl.p;
  if(lurk>9){lurk=0;const a=Math.random()*6.3;mpos.set(prowl.p.x+Math.cos(a)*2.5,prowl.p.y,prowl.p.z+Math.sin(a)*2.5);say('It found another one...',2)}}}
 if(best)npcTarget.copy(best);const to=npcTarget.clone().sub(mpos);to.y=0;const dist=to.length();
-if(dist<1&&!best)npcTarget.copy(spot());
+if(dist<1&&!best){npcTarget.copy(spot());if(Math.hypot(npcTarget.x-me2.x,npcTarget.z-me2.z)<4)npcTarget.copy(far())}
 let pace=lost?4.4:best?3.7:2.4;if(npcFx>0&&hunter===1&&bd>3)pace=0;if(npcFx>0&&hunter===3)pace=7.5;
-to.normalize().multiplyScalar(pace);to.y=-4;const m=move(mpos,to,dt,new V());
-if(m.w&&pace){mpos.y=Math.min(mpos.y+8*dt,3);npcStuck+=dt;if(npcStuck>.8){npcTarget.set(mpos.x+(Math.random()-.5)*16,0,mpos.z+(Math.random()-.5)*16);npcStuck=0}}else npcStuck=0;
-for(const q of prey)if(!q.caught&&Math.hypot(q.p.x-mpos.x,q.p.z-mpos.z)<1.2&&Math.abs(q.p.y-mpos.y)<2){lurk=0;q.caught=true;q.g.visible=false;say(WHO[prey.indexOf(q)+1]+' golem got popped!',2)}
+brain.pause-=dt;if(brain.pause>0)pace=0;if(steer(mpos,to.x,to.z,pace,dt,brain)&&!lost){npcTarget.copy(far());brain.who=null}
+for(const q of prey)if(!q.caught&&Math.hypot(q.p.x-mpos.x,q.p.z-mpos.z)<1.2&&Math.abs(q.p.y-mpos.y)<2){lurk=0;brain.pause=lost?.8:1.8;brain.who=null;q.caught=true;q.g.visible=false;say(WHO[prey.indexOf(q)+1]+' golem got popped!',2)}
 if(!hidden&&Math.hypot(mpos.x-me2.x,mpos.z-me2.z)<1.2&&Math.abs(mpos.y-P.y)<1.6){startSpec(0);spec.lost=true;lost=true}}
 if(spec&&!npcOver&&prey.every(q=>q.caught)){npcOver=5;say('The monster got everyone. Next turn soon.',5)}
 if(npcLeft<=0&&!npcOver){npcOver=5;say(lost?'Round over. Next turn soon.':'You survived! Next turn soon.',5)}}
@@ -825,8 +880,7 @@ hands.forEach(h=>h.c.addEventListener('selectstart',()=>{if(!voting)return;scene
 const helpers=[];
 function addHelper(at,color){const g=model(1+Math.random()*4|0);const eye=mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color,fog:false}),0,3.1,0,g);eye.renderOrder=7;g.scale.setScalar(.85);S.add(g);const p=at.clone();g.position.copy(p);helpers.push({g,p,to:spot(),wait:3,stuck:0})}
 function clearHelpers(){helpers.forEach(h=>S.remove(h.g));helpers.length=0}
-function moveHelper(h,target,speed,dt){h.wait-=dt;if(h.wait>0)return false;const to=(target||h.to).clone().sub(h.p);to.y=0;if(!target&&to.length()<1)h.to=spot();to.normalize().multiplyScalar(speed);to.y=-4;
-const m=move(h.p,to,dt,new V());if(m.w){h.p.y=Math.min(h.p.y+8*dt,3);h.stuck+=dt;if(h.stuck>.8){h.to=spot();h.stuck=-1}}else h.stuck=Math.min(0,h.stuck+dt);h.g.position.copy(h.p);h.g.rotation.y=Math.atan2(to.x,to.z);return true}
+function moveHelper(h,target,speed,dt){h.wait-=dt;if(h.wait>0)return false;const to=(target||h.to).clone().sub(h.p);to.y=0;if(!target&&to.length()<1)h.to=spot();if(steer(h.p,to.x,to.z,speed,dt,h))h.to=spot();h.g.position.copy(h.p);h.g.rotation.y=Math.atan2(to.x,to.z);return true}
 let chosen=null,round='',shiftClock=20,wasCaught=[],survivedDone=false;
 function modeStep(dt){const live=!voting&&(beast||npc);const key=live?turn+':'+npc:'';
 if(key!==round){round=key;clearHelpers();if(chosen!==null){kind=chosen;chosen=null;dressClaws();paintMonsters()}if(live&&beast&&gmode===2)chosen=kind;shiftClock=20;survivedDone=false;wasCaught=prey.map(q=>q.caught);
@@ -911,7 +965,7 @@ if(holding){holding.g.position.copy(camSpot());holding.g.quaternion.copy(cam.qua
 for(const t of things){if(!t.fly)continue;t.v.y-=12*dt;const p=t.g.position,was2=p.clone();p.addScaledVector(t.v,dt);t.g.rotation.x+=dt*6;
  const b=boxes.find(b=>p.x>b.x0&&p.x<b.x1&&p.z>b.z0&&p.z<b.z1&&p.y<b.h+.1);const floorY2=b&&was2.y>=b.h?b.h+.12:.12;
  if(b&&was2.y<b.h){p.x=was2.x;p.z=was2.z;t.v.x*=-.3;t.v.z*=-.3}
- if(p.y<=floorY2){p.y=floorY2;const speed=t.v.length();if(speed>2.5&&!sandbox){if(mpos.distanceTo(p)<30)target.set(p.x,0,p.z);noise=Math.max(noise,.25);say('Thud! The Listener turns toward it.',1.5)}
+ if(p.y<=floorY2){p.y=floorY2;const speed=t.v.length();if(speed>2.5&&!sandbox){if(mpos.distanceTo(p)<30){ears.cool=0;hearNoise(new V(p.x,0,p.z),.5)}noise=Math.max(noise,.25);say('Thud! The Listener turns toward it.',1.5)}
   if(speed<2){t.fly=false;t.v.set(0,0,0);t.g.rotation.x=0}else t.v.set(t.v.x*.45,speed*.22,t.v.z*.45)}
  if(Math.abs(p.x)>31.5||Math.abs(p.z)>31.5){p.copy(t.home);t.fly=false}}}
 // Sandbox: no monster, floaty jumps and endless things to throw
@@ -1039,6 +1093,8 @@ sw(-.78,2.1,'MAX LEVEL',()=>{save.xp=Math.max(save.xp,420);persist();hud();say('
 sw(.78,2.1,'+100 SPARKS',()=>{save.sparks+=100;persist();hud();say('+100 sparks.',1.5)});
 sw(-.78,1.7,'GOD MODE: OFF',b=>{god=!god;face(b,'GOD MODE: '+(god?'ON':'OFF'),true);say(god?'The Listener cannot catch you in Regular mode.':'God mode off.',2.5)});
 sw(.78,1.7,'BIG JUMP: OFF',b=>{floaty=!floaty;face(b,'BIG JUMP: '+(floaty?'ON':'OFF'),true)});
+sw(-.78,1.3,'TEST LOADING',()=>showScreen(false));
+sw(.78,1.3,'TEST BAN SCREEN',()=>showScreen(true));
 // the way out
 const out=new THREE.Group();out.position.set(0,0,5.2);out.rotation.y=Math.PI;room.add(out);mesh(new THREE.BoxGeometry(1.5,2.6,.1),lm(0x5a1620),0,1.3,-.03,out);
 const ex=button3(out,0,1.4,.9,()=>{warp(DX,0,DZ+1.8,Math.PI);say('Back in the yard.',2)});face(ex,'EXIT',true)}
@@ -1145,7 +1201,7 @@ const skyBalls=outdoorBits.filter(m=>m.isMesh&&!m.isInstancedMesh);
 function skyStep(){earthSign.visible=classic;skyBalls[0].material.color.setHex(classic?0xdfe6ff:0xd99a6a);skyBalls[1].visible=!classic&&skyBalls[0].visible}
 function caveStep(dt){skyStep();const off=headOff(),x=P.x+off.x,z=P.z+off.z,free=playing&&!beast&&!npc&&!voting&&!scare&&!spec;caveWait-=dt;
  caveG.visible=x>150;flakes.visible=Math.abs(x)<150;homeDoor.visible=classic;
- if(classic){mon.visible=false;oldMon.visible=true;oldMon.position.copy(mpos);oldMon.rotation.y=Math.atan2(target.x-mpos.x,target.z-mpos.z)}
+ if(classic){mon.visible=false;oldMon.visible=true;oldMon.position.copy(mpos);oldMon.rotation.y=mon.rotation.y}
  if(!free)return;
  if(x>150){grace=Math.max(grace,3);if(z<-47.2&&Math.abs(x-200)<1.3)startClassic();else if(z>2&&caveWait<=0)backToYard();return}
  if(caveWait>0||P.y>1.5)return;
@@ -1300,6 +1356,68 @@ function grindStep(dt){const busy=grindT>0;
     for(let i=0;i<2;i++){const m=new THREE.Mesh(sparkGeo,sparkMats[Math.random()*3|0]);m.position.set((Math.random()-.5)*.2,.45,.2);grinder.add(m);sparks.push({m,t:.55,v:new V((Math.random()-.5)*2.4,.4+Math.random()*1.6,.4+Math.random()*1.2)})}}
   if(grindT<=0){ground2.visible=false;note(.06,660,1320,.18)}}
  for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.t-=dt;q.v.y-=9*dt;q.m.position.addScaledVector(q.v,dt);q.m.quaternion.setFromUnitVectors(UP,q.v.clone().normalize());if(q.t<=0){grinder.remove(q.m);sparks.splice(i,1)}}}
-let prev=0;R.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-prev)/1000||0);prev=ms;standStep(dt);winterStep(dt);partyStep(dt);ownerStep(dt);if(padBox.style)padBox.style.display=playing&&!voting&&!R.xr.isPresenting?'grid':'none';soundStep(dt);if(playing&&dt>0){step(dt,ms/1000);specStep(dt);caveStep(dt);workshopStep();mineStep(dt);mineCaveStep(dt);grindStep(dt)}else{rig.position.set(P.x,P.y+1.2,P.z);mon.position.copy(mpos)}R.render(S,cam)});
+// ---- the Lullaby Box: a very rare find in the Vell yard. Its song makes the Listener your friend for a minute
+const lullaby=new THREE.Group();lullaby.visible=false;S.add(lullaby);
+const lullabyTop=new THREE.Group();lullaby.add(lullabyTop);
+{const lam=c=>new THREE.MeshLambertMaterial({color:c,emissive:0x201408}),lit=c=>new THREE.MeshBasicMaterial({color:c,fog:false});
+mesh(new THREE.BoxGeometry(.5,.26,.36),lam(0x7a3f8a),0,0,0,lullabyTop);for(const y of [-.13,.13])mesh(new THREE.BoxGeometry(.54,.04,.4),lam(0xe0b040),0,y,0,lullabyTop);
+mesh(new THREE.BoxGeometry(.5,.04,.36),lam(0x7a3f8a),0,.32,-.24,lullabyTop).rotation.x=1.15;
+mesh(new THREE.SphereGeometry(.07,10,8),lit(0xfff0a0),0,.2,0,lullabyTop);mesh(new THREE.TorusGeometry(.07,.018,6,12),lam(0xe0b040),.31,0,0,lullabyTop).rotation.y=Math.PI/2;
+for(const [x,y] of [[-.2,.5],[.18,.68]]){mesh(new THREE.SphereGeometry(.05,8,6),lit(0x9fffe0),x,y,0,lullabyTop);mesh(new THREE.BoxGeometry(.018,.17,.018),lit(0x9fffe0),x+.042,y+.08,0,lullabyTop)}
+mesh(new THREE.CylinderGeometry(.04,.2,5,10,1,true),new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.18,depthWrite:false,fog:false}),0,2.5,0,lullaby)}
+const hearts=new THREE.Group();hearts.visible=false;S.add(hearts);
+for(let i=0;i<3;i++){const h=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xff5a8a,fog:false});for(const k of [-1,1])mesh(new THREE.SphereGeometry(.09,10,8),m,k*.065,0,0,h);mesh(new THREE.ConeGeometry(.148,.2,10),m,0,-.11,0,h).rotation.x=Math.PI;hearts.add(h)}
+let lullabyClock=60,lullabyLeft=0,lullabyT=0;
+function lullabySpot(){for(let i=0;i<40;i++){const v=new V((Math.random()-.5)*56,0,(Math.random()-.5)*56);if(!hit(v.x,0,v.z)&&!hit(v.x+.5,0,v.z+.5)&&v.distanceTo(P)>8)return v}return new V(6,0,0)}
+function spawnLullaby(){lullaby.position.copy(lullabySpot());lullaby.visible=true;lullabyLeft=120;say('A rare Lullaby Box appeared in the yard!',4);note(.08,880,1320,.5);note(.08,1100,1760,.6)}
+function endFriend(tell){friend=0;hearts.visible=false;if(tell){calm(8);say('The song ended. The Listener is wild again.',3)}}
+function lullabyStep(dt){lullabyT+=dt;const yard=playing&&!beast&&!npc&&!voting&&!classic&&!sandbox;
+ if(!yard){if(friend>0)endFriend(false);lullaby.visible=false;return}
+ if(scare)return;
+ const off=headOff(),head=new V(P.x+off.x,0,P.z+off.z),inYard=Math.abs(head.x)<100&&P.y<60;
+ if(friend>0){const before=friend;friend-=dt;grace=Math.min(grace,0);
+  for(const t of [30,10])if(before>t&&friend<=t)say(t+' seconds of friendship left.',2);
+  hearts.visible=true;hearts.position.copy(mpos);hearts.children.forEach((h,i)=>{const a=lullabyT*1.6+i*2.1;h.position.set(Math.cos(a)*.8,3.4+Math.sin(a*2)*.15,Math.sin(a)*.8);h.rotation.y=-a});
+  if(friend<=0)endFriend(true);return}
+ if(!lullaby.visible){lullabyClock-=dt;if(lullabyClock<=0){lullabyClock=60;if(inYard&&Math.random()<.05)spawnLullaby()}return}
+ lullabyLeft-=dt;lullabyTop.rotation.y+=dt*1.2;lullabyTop.position.y=.6+Math.sin(lullabyT*2)*.1;if(lullabyLeft<=0){lullaby.visible=false;return}
+ const at=lullaby.position,touch=(Math.hypot(head.x-at.x,head.z-at.z)<1.3&&P.y<2)||(R.xr.isPresenting&&hands.some(h=>{if(!h.c.visible)return false;const w=h.m.getWorldPosition(new V());return Math.hypot(w.x-at.x,w.z-at.z)<.6&&Math.abs(w.y-lullabyTop.position.y)<.7}));
+ if(touch){lullaby.visible=false;friend=60;calm(0);say('The Lullaby Box plays. The Listener is your friend for 1 minute!',5);[523,659,784,659,1047].forEach((f,i)=>setTimeout(()=>note(.09,f,f,.45,'triangle'),i*220))}}
+// ---- the loading screen, and the red ban screen (a test screen only, nobody really gets banned)
+const cover=new THREE.Group();cover.visible=false;cam.add(cover);
+const coverArt=document.createElement('canvas');coverArt.width=coverArt.height=1024;const coverTex=new THREE.CanvasTexture(coverArt);
+{const flat=o=>Object.assign({fog:false,depthTest:false,depthWrite:false,transparent:true},o);
+ const dark=new THREE.Mesh(new THREE.SphereGeometry(6,16,12),new THREE.MeshBasicMaterial(flat({color:0x000000,side:THREE.BackSide})));dark.renderOrder=998;cover.add(dark);
+ const card=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial(flat({map:coverTex})));card.position.z=-2;card.renderOrder=999;cover.add(card)}
+const coverStyle=document.createElement('style');coverStyle.textContent='body.covered>*:not(canvas){visibility:hidden!important}';document.body.appendChild(coverStyle);
+let screenLeft=0,screenLong=4,screenBan=false,screenDrawn=-1;const screenHold=new V();
+function drawScreen(k){const g=coverArt.getContext('2d'),ban=screenBan,main=ban?'#ff3b46':'#5fd8ff';
+ g.clearRect(0,0,1024,1024);g.fillStyle='#000';g.fillRect(0,0,1024,1024);
+ const oval=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+ const poly=(c,pts)=>{g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
+ // the lantern golem's head
+ oval(512,330,225,215,ban?'#8c1f2c':'#2f86c8');oval(490,305,190,180,ban?'#c8313d':'#4aa9e4');
+ oval(512,385,165,120,ban?'#e8505a':'#b9c4cf');
+ poly(ban?'#4a1018':'#4c5668',[[318,225],[375,135],[500,95],[640,125],[715,230],[610,190],[545,225],[455,180],[390,235]]);
+ for(const x of [432,592]){oval(x,330,66,74,'#08080c');oval(x,338,30,36,ban?'#ff9a9a':'#9ffcff');oval(x-22,305,12,14,'#fff')}
+ g.strokeStyle=ban?'#3a0a10':'#3a4652';g.lineWidth=9;g.lineCap='round';
+ for(const l of [[[455,438],[512,452],[575,436]],[[355,300],[388,345],[370,390]],[[665,270],[640,320],[668,352]]]){g.beginPath();l.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+ if(ban){g.fillStyle='rgba(20,10,60,.55)';for(let y=110;y<550;y+=11)for(let x=285;x<740;x+=11)if(Math.hypot((x-512)/225,(y-330)/215)<1)g.fillRect(x+(y%22?5:0),y,5,5);
+  g.fillStyle='#000';for(let i=0;i<5;i++)g.fillRect(280,470+i*17,470*Math.random(),4)}
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle=main;g.font='italic bold 100px monospace';g.fillText('HUSH HOLLOW',512,645,940);
+ if(ban){g.font='bold 58px monospace';g.fillText('YOU ARE BANNED',512,745);g.fillStyle='#fff';g.font='36px monospace';g.fillText('This is only a test screen.',512,815);g.fillText('Back in '+Math.ceil(screenLeft)+' s',512,865)}
+ else{g.fillStyle='#e8f4ff';g.font='40px monospace';g.fillText('LOADING '+Math.round(k*100)+'%',512,730);
+  for(let i=0;i<30;i++){g.fillStyle=i<k*30?main:'#2a3038';g.fillRect(227+i*19,775,15,18)}
+  g.fillStyle='#667080';g.font='28px monospace';g.fillText('Vell  -  Year 312 of the Long Dark',512,860)}
+ coverTex.needsUpdate=true}
+function showScreen(ban){screenBan=ban;screenLong=screenLeft=ban?6:4;screenDrawn=-1;screenHold.copy(P);cover.visible=true;if(document.body.classList)document.body.classList.add('covered');drawScreen(0);
+ setTimeout(()=>{if(ban){note(.12,160,70,.7,'sawtooth');note(.1,110,55,.9,'square',.35)}else jingle([392,523,659,784],.07,.22)},150)}
+function screenStep(dt){if(screenLeft<=0)return;screenLeft-=dt;grace=Math.max(grace,3);noise=0;P.copy(screenHold);vel.set(0,0,0);
+ // fit the card to the view, tall phones included
+ const card=cover.children[1],tall=Math.tan((cam.fov||75)*Math.PI/360)*4;card.scale.setScalar(R.xr.isPresenting?1.7:Math.min(tall*.95,tall*(cam.aspect||1)*.95));
+ cover.rotation.set(0,0,0);if(screenLeft<=0){cover.visible=false;if(document.body.classList)document.body.classList.remove('covered');return}
+ const k=1-screenLeft/screenLong,step=screenBan?Math.floor(screenLeft*6):Math.floor(k*30);if(step!==screenDrawn){screenDrawn=step;drawScreen(Math.min(1,k*1.08))}}
+if(R.xr.addEventListener)R.xr.addEventListener('sessionstart',()=>showScreen(false));
+let prev=0;R.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-prev)/1000||0);prev=ms;standStep(dt);winterStep(dt);partyStep(dt);ownerStep(dt);if(padBox.style)padBox.style.display=playing&&!voting&&!R.xr.isPresenting?'grid':'none';soundStep(dt);if(playing&&dt>0){step(dt,ms/1000);specStep(dt);caveStep(dt);workshopStep();mineStep(dt);mineCaveStep(dt);grindStep(dt);lullabyStep(dt);screenStep(dt)}else{rig.position.set(P.x,P.y+1.2,P.z);mon.position.copy(mpos)}R.render(S,cam)});
 addEventListener('resize',()=>{if(R.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 </script></body></html>
